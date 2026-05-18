@@ -1028,7 +1028,7 @@ function formatNoteAsText(note) {
     // ── Diagnósticos NANDA ──────────────────────────────────────────────
     if (note.nanda_diagnoses && note.nanda_diagnoses.length > 0) {
         lines.push('', sep2);
-        lines.push('DIAGNÓSTICOS DE ENFERMAGEM (NANDA-I / COFEN 564/2017)');
+        lines.push('DIAGNÓSTICOS DE ENFERMAGEM (CIPE® / COFEN 358/2009)');
         lines.push(sep2);
         note.nanda_diagnoses.forEach((d, i) => {
             lines.push(`\n${i + 1}. [${d.codigo || '?'}] ${d.diagnostico || d.titulo || ''}`);
@@ -1054,7 +1054,7 @@ function formatNoteAsText(note) {
     }
 
     lines.push('', sep2);
-    lines.push('Gerado pelo iNurseApp — Resolução COFEN 564/2017');
+    lines.push('Gerado pelo iNurseApp — CIPE® / Resoluções COFEN 358/2009 e 564/2017');
 
     return lines.filter(l => l !== undefined).join('\n');
 }

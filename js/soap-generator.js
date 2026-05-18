@@ -519,7 +519,7 @@ class SOAPGenerator {
         const selectedDiagnostics = this.getSelectedDiagnostics();
         if (selectedDiagnostics.length > 0) {
             finalText += '═══════════════════════════════════════════════════\n';
-            finalText += '        DIAGNÓSTICOS DE ENFERMAGEM (NANDA-I)       \n';
+            finalText += '        DIAGNÓSTICOS DE ENFERMAGEM (CIPE®)        \n';
             finalText += '═══════════════════════════════════════════════════\n\n';
 
             selectedDiagnostics.forEach((diag, index) => {
