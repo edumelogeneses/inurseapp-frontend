@@ -582,7 +582,7 @@ body {
     overflow-y: auto;
 }
 
-/* ==================== DIAGNÓSTICOS NANDA ==================== */
+/* ==================== DIAGNÓSTICOS CIPE® ==================== */
 .diagnosticos-list {
     display: grid;
     gap: 1.5rem;

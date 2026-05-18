@@ -28,7 +28,7 @@ class SOAPGenerator {
         // Exibir sistemas não abordados
         this.displaySistemasNaoAbordados(soapData.sistemas_nao_abordados || []);
 
-        // Exibir diagnósticos NANDA com NIC e NOC
+        // Exibir diagnósticos CIPE® com Intervenções e Resultados
         this.displayDiagnosticosNANDA(soapData.diagnosticos_nanda || []);
     }
 
@@ -331,7 +331,7 @@ class SOAPGenerator {
     }
 
     /**
-     * Exibe diagnósticos NANDA com NIC e NOC integrados
+     * Exibe diagnósticos CIPE® com Intervenções e Resultados integrados
      */
     displayDiagnosticosNANDA(diagnosticos) {
         const container = document.getElementById('diagnosticos-nanda');
@@ -378,7 +378,7 @@ class SOAPGenerator {
 
         return `
             <div class="interventions-section">
-                <h4 class="section-title">🩺 Intervenções de Enfermagem (NIC)</h4>
+                <h4 class="section-title">🩺 Intervenções de Enfermagem (CIPE®)</h4>
                 <div class="nic-list">
                     ${nicList.map((nic, nicIndex) => `
                         <div class="nic-item ${nic.selecionado ? 'selected' : ''}" 
@@ -412,7 +412,7 @@ class SOAPGenerator {
 
         return `
             <div class="outcomes-section">
-                <h4 class="section-title">🎯 Resultados Esperados (NOC)</h4>
+                <h4 class="section-title">🎯 Resultados Esperados (CIPE®)</h4>
                 <div class="noc-list">
                     ${nocList.map((noc, nocIndex) => `
                         <div class="noc-item ${noc.selecionado ? 'selected' : ''}" 
@@ -515,7 +515,7 @@ class SOAPGenerator {
         finalText += '─────────────────────────────────────────────────\n';
         finalText += soap.plano + '\n\n';
 
-        // Diagnósticos NANDA selecionados
+        // Diagnósticos CIPE® selecionados
         const selectedDiagnostics = this.getSelectedDiagnostics();
         if (selectedDiagnostics.length > 0) {
             finalText += '═══════════════════════════════════════════════════\n';
@@ -534,7 +534,7 @@ class SOAPGenerator {
                 // NIC selecionadas
                 const selectedNIC = diag.nic.filter(n => n.selecionado);
                 if (selectedNIC.length > 0) {
-                    finalText += '\n   INTERVENÇÕES (NIC):\n';
+                    finalText += '\n   INTERVENÇÕES (CIPE®):\n';
                     selectedNIC.forEach(nic => {
                         finalText += `   • ${nic.codigo} - ${nic.intervencao}\n`;
                     });
@@ -543,7 +543,7 @@ class SOAPGenerator {
                 // NOC selecionados
                 const selectedNOC = diag.noc.filter(n => n.selecionado);
                 if (selectedNOC.length > 0) {
-                    finalText += '\n   RESULTADOS ESPERADOS (NOC):\n';
+                    finalText += '\n   RESULTADOS ESPERADOS (CIPE®):\n';
                     selectedNOC.forEach(noc => {
                         finalText += `   • ${noc.codigo} - ${noc.resultado}\n`;
                     });

@@ -803,7 +803,7 @@ function showNoteModal(note) {
         archived: 'Arquivada'
     };
 
-    // Montar seções NANDA
+    // Montar seções CIPE®
     const nandaHtml = (note.nanda_diagnoses || []).map(d => `
         <div class="modal-nanda-item">
             <strong>${d.codigo} — ${d.diagnostico}</strong>
@@ -859,9 +859,9 @@ function showNoteModal(note) {
                     </div>
                 </div>
 
-                <!-- NANDA -->
+                <!-- Diagnósticos CIPE® -->
                 <div class="soap-section">
-                    <h3>🔬 Diagnósticos NANDA</h3>
+                    <h3>🔬 Diagnósticos CIPE®</h3>
                     ${nandaHtml}
                 </div>
 
@@ -1025,7 +1025,7 @@ function formatNoteAsText(note) {
     lines.push('P — PLANO:');
     lines.push(note.plan || 'Não preenchido');
 
-    // ── Diagnósticos NANDA ──────────────────────────────────────────────
+    // ── Diagnósticos CIPE® ──────────────────────────────────────────────
     if (note.nanda_diagnoses && note.nanda_diagnoses.length > 0) {
         lines.push('', sep2);
         lines.push('DIAGNÓSTICOS DE ENFERMAGEM (CIPE® / COFEN 358/2009)');
