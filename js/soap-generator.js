@@ -392,7 +392,7 @@ class SOAPGenerator {
                                        data-nic-index="${nicIndex}">
                             </div>
                             <div class="item-content">
-                                <span class="item-codigo">NIC ${nic.codigo}</span>
+                                <span class="item-codigo">${nic.codigo}</span>
                                 <div class="item-text">${nic.intervencao}</div>
                             </div>
                         </div>
@@ -426,7 +426,7 @@ class SOAPGenerator {
                                        data-noc-index="${nocIndex}">
                             </div>
                             <div class="item-content">
-                                <span class="item-codigo">NOC ${noc.codigo}</span>
+                                <span class="item-codigo">${noc.codigo}</span>
                                 <div class="item-text">${noc.resultado}</div>
                             </div>
                         </div>
