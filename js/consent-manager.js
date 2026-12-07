@@ -18,7 +18,7 @@
 // API_BASE_URL (api.js) já inclui /api/v1. Fallback caso api.js não esteja carregado.
 const CONSENT_API_BASE =
     (typeof API_BASE_URL !== 'undefined' && API_BASE_URL) ||
-    ((window.APP_CONFIG?.API_URL || 'https://api.inurseapp.com') + '/api/v1');
+    ((window.APP_CONFIG?.API_URL || 'https://web-production-6e0b1ea9.up.railway.app') + '/api/v1');
 
 class ConsentManager {
     constructor() {
