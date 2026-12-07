@@ -47,55 +47,28 @@ async function login(email, password) {
 // Consentimento LGPD (pós-login)
 // ========================================
 
-// Verifica se alguma finalidade ainda não foi consentida.
-// Aceita os formatos: { all_consented }, { pending: [] } ou { purposes|finalidades|consents: [] }
-function hasPendingConsent(status) {
-    if (!status) return false;
-
-    if (typeof status.all_consented === 'boolean') {
-        return !status.all_consented;
-    }
-
-    const pending = status.pending || status.pendentes;
-    if (Array.isArray(pending)) {
-        return pending.length > 0;
-    }
-
-    const purposes = status.purposes || status.finalidades || status.consents;
-    if (Array.isArray(purposes)) {
-        return purposes.some(p => !(p.consented ?? p.consentido ?? p.granted));
-    }
-
-    return false;
-}
-
-// Consulta GET /consent/status (API_BASE_URL já inclui /api/v1)
-async function fetchConsentStatus() {
-    const response = await API.get('/consent/status');
-    if (!response || !response.ok) {
-        throw new Error('Erro ao consultar status de consentimento');
-    }
-    return response.json();
-}
-
-// Abre o modal do consent-manager.js e resolve quando o usuário concluir
-function openConsentModal(status, mode = 'first-login') {
-    return new Promise((resolve) => {
-        if (typeof ConsentManager === 'undefined' || typeof ConsentManager.open !== 'function') {
-            console.error('ConsentManager não carregado (js/consent-manager.js)');
-            resolve();
-            return;
-        }
-        ConsentManager.open({ status, mode, onComplete: resolve });
-    });
-}
-
-// Pós-login: verifica consentimento (abrindo o modal se necessário) e só então redireciona
+// Pós-login: consulta GET /consent/status (via consentManager.init()) e, para cada
+// finalidade ainda não consentida, abre o modal do consent-manager.js.
+// Só redireciona depois que o usuário responder a todos os modais.
+// Recusar uma finalidade não bloqueia o acesso (as funções manuais seguem disponíveis).
 async function completeLogin(redirectUrl = 'dashboard.html') {
     try {
-        const status = await fetchConsentStatus();
-        if (hasPendingConsent(status)) {
-            await openConsentModal(status, 'first-login');
+        if (typeof consentManager === 'undefined') {
+            throw new Error('consentManager não carregado (js/consent-manager.js)');
+        }
+
+        // init() captura os próprios erros; initialized só vira true se a consulta deu certo
+        await consentManager.init();
+        if (!consentManager.initialized) {
+            throw new Error('Não foi possível carregar o status de consentimento');
+        }
+
+        const pending = consentManager.purposes.filter(
+            p => !consentManager.consents[p.purpose]?.granted
+        );
+
+        for (const p of pending) {
+            await consentManager.checkConsent(p.purpose);
         }
     } catch (error) {
         // Não bloqueia o acesso se a consulta falhar; o usuário ainda pode
