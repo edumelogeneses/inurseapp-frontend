@@ -2,7 +2,7 @@
 // API Configuration - iNurseApp
 // ========================================
 
-const API_BASE_URL = 'https://lively-embrace-production-a4a2.up.railway.app';
+const API_BASE_URL = 'https://web-production-6e0b1ea9.up.railway.app/api/v1';
 
 // API Helper Functions
 const API = {
@@ -99,6 +99,56 @@ const API = {
         return response;
     }
 };
+
+/**
+ * API Request helper (usado pelo dashboard)
+ * @param {string} endpoint - Endpoint da API (ex: '/notes')
+ * @param {string} method - Método HTTP (GET, POST, PUT, DELETE)
+ * @param {Object|FormData} data - Dados a enviar (opcional)
+ * @param {boolean} isFormData - Se os dados são FormData (para upload)
+ */
+async function apiRequest(endpoint, method = 'GET', data = null, isFormData = false) {
+    const token = localStorage.getItem('access_token');
+    
+    const config = {
+        method,
+        headers: {}
+    };
+
+    if (token) {
+        config.headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    if (data) {
+        if (isFormData) {
+            config.body = data;
+        } else {
+            config.headers['Content-Type'] = 'application/json';
+            config.body = JSON.stringify(data);
+        }
+    }
+
+    try {
+        const response = await fetch(API_BASE_URL + endpoint, config);
+
+        if (response.status === 401) {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            window.location.href = '/login.html';
+            throw new Error('Sessão expirada. Faça login novamente.');
+        }
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || errorData.message || `Erro HTTP ${response.status}`);
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('API Request Error:', error);
+        throw error;
+    }
+}
 
 // Show loading spinner
 function showLoading(message = 'Carregando...') {
