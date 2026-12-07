@@ -180,6 +180,10 @@ function setupEventListeners() {
 
     // Privacidade e Consentimento (revisão das escolhas LGPD)
     document.getElementById('privacy-consent-link').addEventListener('click', openPrivacyConsent);
+    document.getElementById('privacy-close').addEventListener('click', closePrivacyConsent);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closePrivacyConsent();
+    });
 }
 
 /**
@@ -188,22 +192,26 @@ function setupEventListeners() {
 async function openPrivacyConsent(event) {
     event.preventDefault();
 
-    if (typeof ConsentManager === 'undefined' || typeof ConsentManager.open !== 'function') {
-        console.error('ConsentManager não carregado (js/consent-manager.js)');
+    if (typeof consentManager === 'undefined') {
+        console.error('consentManager não carregado (js/consent-manager.js)');
         showToast('Não foi possível abrir as configurações de privacidade', 'error');
         return;
     }
 
-    let status = null;
-    try {
-        status = await apiRequest('/consent/status', 'GET');
-    } catch (error) {
-        console.error('Erro ao carregar status de consentimento:', error);
+    // Recarrega o estado atual antes de exibir os toggles
+    consentManager.initialized = false;
+    await consentManager.showConsentSettings('privacy-settings');
+
+    if (!consentManager.initialized) {
         showToast('Erro ao carregar seus consentimentos', 'error');
         return;
     }
 
-    ConsentManager.open({ status, mode: 'review' });
+    document.getElementById('privacy-overlay').style.display = 'flex';
+}
+
+function closePrivacyConsent() {
+    document.getElementById('privacy-overlay').style.display = 'none';
 }
 
 /**
