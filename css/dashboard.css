@@ -856,3 +856,57 @@ a.btn-secondary {
     transform: none;
     box-shadow: none;
 }
+
+/* Overlay "Privacidade e Consentimento": lista pode ser maior que a tela */
+#privacy-overlay .consent-modal {
+    max-width: 680px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+#privacy-overlay .consent-btn {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+#privacy-overlay .consent-btn:hover {
+    background: #e2e8f0;
+}
+
+/* ==================== RODAPÉ (LEGAL & LGPD) ==================== */
+.dashboard-footer {
+    max-width: 1400px;
+    margin: 2rem auto 0;
+    padding: 1.5rem 2rem 2rem;
+    border-top: 1px solid var(--border-color);
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--text-medium);
+}
+
+.dashboard-footer .footer-col h4 {
+    margin-bottom: 0.5rem;
+    color: var(--text-dark);
+}
+
+.dashboard-footer .footer-col ul {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 1.5rem;
+}
+
+.dashboard-footer a {
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+.dashboard-footer a:hover {
+    text-decoration: underline;
+}
+
+.dashboard-footer .footer-dpo {
+    margin-top: 1rem;
+}

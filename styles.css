@@ -258,6 +258,38 @@ footer p {
     opacity: 0.8;
 }
 
+/* Footer - Legal & LGPD */
+.footer-col {
+    margin-bottom: 1.5rem;
+}
+
+.footer-col h4 {
+    margin-bottom: 0.75rem;
+}
+
+.footer-col ul {
+    list-style: none;
+}
+
+.footer-col li {
+    margin: 0.4rem 0;
+}
+
+.footer-col a {
+    color: var(--white);
+    opacity: 0.8;
+    text-decoration: none;
+}
+
+.footer-col a:hover {
+    opacity: 1;
+    text-decoration: underline;
+}
+
+.footer-dpo a {
+    color: var(--white);
+}
+
 /* Responsive */
 @media (max-width: 768px) {
     nav ul {
