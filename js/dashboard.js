@@ -215,7 +215,7 @@ async function openPrivacyConsent(event) {
 }
 
 const PERFIL_LGPD_PENDENTE_MSG =
-    'Seu perfil de privacidade está sendo configurado. Faça logout e login novamente.';
+    'Complete seu cadastro LGPD para usar a transcrição e a geração de notas por IA.';
 
 /**
  * Gate de consentimento LGPD antes de enviar dados à IA.

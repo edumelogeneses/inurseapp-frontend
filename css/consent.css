@@ -3,6 +3,9 @@
  * Estilos para modal e tela de gerenciamento de consentimento LGPD
  */
 
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+
 /* ── Modal Overlay ──────────────────────────────────────────── */
 
 .consent-overlay {
@@ -361,5 +364,220 @@
 
     .consent-label {
         min-width: unset;
+    }
+}
+
+/* ── Formulário de cadastro do perfil LGPD ──────────────────── */
+/* Paleta e tipografia do site (privacidade.html / termos.html). As variáveis ficam
+   escopadas no modal porque dashboard.css e style.css não as definem. */
+
+.perfil-modal {
+    --navy: #1B2B6B;
+    --blue: #2563EB;
+    --teal: #00C9A7;
+    --dark: #1E293B;
+    --gray: #64748B;
+    --light: #F8FAFC;
+    --perfil-danger: #dc2626;
+
+    max-width: 560px;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--dark);
+}
+
+.perfil-modal .consent-header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+}
+
+.perfil-modal .consent-header h2 {
+    font-weight: 700;
+}
+
+.perfil-modal .consent-description {
+    color: var(--gray);
+    margin-bottom: 0.4rem;
+}
+
+.perfil-hint {
+    margin: 0 0 1.25rem;
+    font-size: 0.78rem;
+    color: var(--gray);
+}
+
+.perfil-modal form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+}
+
+.perfil-body {
+    overflow-y: auto;
+}
+
+.perfil-field {
+    margin-bottom: 1rem;
+    flex: 1;
+}
+
+.perfil-row {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.perfil-field-uf {
+    flex: 0 0 110px;
+}
+
+.perfil-field label {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--dark);
+}
+
+.perfil-field input[type="text"],
+.perfil-field select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    background: #fff;
+    color: var(--dark);
+}
+
+.perfil-field input:focus,
+.perfil-field select:focus {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+    border-color: var(--blue);
+}
+
+.perfil-check {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+}
+
+.perfil-check label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--dark);
+    cursor: pointer;
+}
+
+.perfil-check input[type="checkbox"] {
+    margin-top: 0.2rem;
+    accent-color: var(--blue);
+}
+
+.perfil-check a {
+    color: var(--blue);
+    text-decoration: underline;
+}
+
+/* Estado de erro: campo e checkbox destacados */
+.perfil-field.has-error input,
+.perfil-field.has-error select {
+    border-color: var(--perfil-danger);
+    background: #fef2f2;
+}
+
+.perfil-check.has-error {
+    border-color: var(--perfil-danger);
+    background: #fef2f2;
+}
+
+.perfil-error {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--perfil-danger);
+}
+
+.perfil-error:empty {
+    display: none;
+}
+
+.perfil-error-banner {
+    margin-bottom: 1rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.perfil-modal .consent-actions {
+    border-top: 1px solid #e2e8f0;
+    background: var(--light);
+}
+
+.perfil-modal .consent-btn {
+    font-family: inherit;
+}
+
+.perfil-modal .consent-btn-deny {
+    background: #fff;
+    color: var(--gray);
+    border: 1px solid #cbd5e1;
+}
+
+.perfil-modal .consent-btn-deny:hover {
+    background: #f1f5f9;
+    color: var(--dark);
+}
+
+.perfil-modal .consent-btn-grant {
+    background: var(--blue);
+    color: #fff;
+}
+
+.perfil-modal .consent-btn-grant:hover {
+    background: var(--navy);
+}
+
+.perfil-modal .consent-btn:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+}
+
+.consent-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* O dashboard estiliza todo .consent-btn do #privacy-overlay como secundário;
+   o botão de retomar cadastro deve continuar em destaque. */
+#privacy-overlay #perfil-complete-btn {
+    background: #2563EB;
+    color: #fff;
+}
+
+#privacy-overlay #perfil-complete-btn:hover {
+    background: #1B2B6B;
+}
+
+@media (max-width: 540px) {
+    .perfil-row {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .perfil-field-uf {
+        flex: 1;
     }
 }
