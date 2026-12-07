@@ -1,0 +1,542 @@
+/**
+ * Dashboard Principal
+ * Orquestra todo o fluxo de criação de notas SOAP
+ */
+
+// Estado global da aplicação
+const appState = {
+    currentStep: 'context',
+    selectedEnvironment: null,
+    selectedSpecialty: null,
+    audioRecorder: null,
+    uploadedAudioId: null,
+    currentNoteId: null,
+    user: null
+};
+
+// Inicialização
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        await initializeDashboard();
+    } catch (error) {
+        console.error('Erro ao inicializar dashboard:', error);
+        showToast('Erro ao carregar dashboard', 'error');
+    }
+});
+
+/**
+ * Inicializa o dashboard
+ */
+async function initializeDashboard() {
+    // Verificar autenticação
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/login.html';
+        return;
+    }
+
+    // Carregar informações do usuário
+    await loadUserInfo();
+
+    // Carregar contextos clínicos
+    await loadClinicalContexts();
+
+    // Configurar event listeners
+    setupEventListeners();
+
+    // Inicializar gravador de áudio
+    appState.audioRecorder = new AudioRecorder();
+
+    showToast('Dashboard carregado com sucesso', 'success');
+}
+
+/**
+ * Carrega informações do usuário
+ */
+async function loadUserInfo() {
+    try {
+        const response = await apiRequest('/auth/me', 'GET');
+        appState.user = response;
+        document.getElementById('user-name').textContent = response.name || response.email;
+    } catch (error) {
+        console.error('Erro ao carregar usuário:', error);
+        // Se falhar, fazer logout
+        logout();
+    }
+}
+
+/**
+ * Carrega os contextos clínicos (ambientes e especialidades)
+ */
+async function loadClinicalContexts() {
+    try {
+        const response = await apiRequest('/clinical-context/environments', 'GET');
+        const environments = response.environments;
+
+        const environmentSelect = document.getElementById('environment');
+        environmentSelect.innerHTML = '<option value="">Selecione o ambiente</option>';
+        
+        environments.forEach(env => {
+            const option = document.createElement('option');
+            option.value = env.id;
+            option.textContent = env.name;
+            environmentSelect.appendChild(option);
+        });
+
+        // Armazenar mapeamento completo
+        appState.environmentsData = response.environments;
+    } catch (error) {
+        console.error('Erro ao carregar contextos:', error);
+        showToast('Erro ao carregar ambientes clínicos', 'error');
+    }
+}
+
+/**
+ * Carrega especialidades de um ambiente
+ */
+async function loadSpecialties(environment) {
+    try {
+        const response = await apiRequest(`/clinical-context/environments/${environment}/specialties`, 'GET');
+        const specialties = response.specialties;
+
+        const specialtySelect = document.getElementById('specialty');
+        specialtySelect.innerHTML = '<option value="">Selecione a especialidade</option>';
+        specialtySelect.disabled = false;
+
+        specialties.forEach(spec => {
+            const option = document.createElement('option');
+            option.value = spec.id;
+            option.textContent = spec.name;
+            specialtySelect.appendChild(option);
+        });
+    } catch (error) {
+        console.error('Erro ao carregar especialidades:', error);
+        showToast('Erro ao carregar especialidades', 'error');
+    }
+}
+
+/**
+ * Configura event listeners
+ */
+function setupEventListeners() {
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Seleção de contexto
+    document.getElementById('environment').addEventListener('change', async (e) => {
+        const environment = e.target.value;
+        appState.selectedEnvironment = environment;
+        
+        if (environment) {
+            await loadSpecialties(environment);
+        } else {
+            document.getElementById('specialty').disabled = true;
+            document.getElementById('specialty').innerHTML = '<option value="">Selecione primeiro o ambiente</option>';
+            document.getElementById('btn-start-recording').disabled = true;
+        }
+    });
+
+    document.getElementById('specialty').addEventListener('change', (e) => {
+        const specialty = e.target.value;
+        appState.selectedSpecialty = specialty;
+        
+        // Habilitar botão de continuar
+        document.getElementById('btn-start-recording').disabled = !specialty;
+    });
+
+    // Botões de navegação
+    document.getElementById('btn-start-recording').addEventListener('click', () => {
+        goToStep('recording');
+    });
+
+    // Controles de gravação
+    document.getElementById('btn-record').addEventListener('click', handleRecordStart);
+    document.getElementById('btn-pause').addEventListener('click', handleRecordPause);
+    document.getElementById('btn-stop').addEventListener('click', handleRecordStop);
+    document.getElementById('btn-rerecord').addEventListener('click', handleRerecord);
+    document.getElementById('btn-upload').addEventListener('click', handleAudioUpload);
+
+    // Geração de SOAP
+    document.getElementById('btn-generate-soap').addEventListener('click', handleGenerateSOAP);
+
+    // Exportação
+    document.getElementById('btn-copy-clipboard').addEventListener('click', () => {
+        soapGenerator.copyToClipboard();
+    });
+    document.getElementById('btn-download-txt').addEventListener('click', () => {
+        soapGenerator.downloadTXT();
+    });
+    document.getElementById('btn-download-pdf').addEventListener('click', () => {
+        soapGenerator.downloadPDF();
+    });
+
+    // Nova nota
+    document.getElementById('btn-new-note').addEventListener('click', resetToNewNote);
+
+    // Logout
+    document.getElementById('logout-btn').addEventListener('click', logout);
+
+    // Privacidade e Consentimento (revisão das escolhas LGPD)
+    document.getElementById('privacy-consent-link').addEventListener('click', openPrivacyConsent);
+}
+
+/**
+ * Abre o modal de consentimento para o usuário revisar suas escolhas
+ */
+async function openPrivacyConsent(event) {
+    event.preventDefault();
+
+    if (typeof ConsentManager === 'undefined' || typeof ConsentManager.open !== 'function') {
+        console.error('ConsentManager não carregado (js/consent-manager.js)');
+        showToast('Não foi possível abrir as configurações de privacidade', 'error');
+        return;
+    }
+
+    let status = null;
+    try {
+        status = await apiRequest('/consent/status', 'GET');
+    } catch (error) {
+        console.error('Erro ao carregar status de consentimento:', error);
+        showToast('Erro ao carregar seus consentimentos', 'error');
+        return;
+    }
+
+    ConsentManager.open({ status, mode: 'review' });
+}
+
+/**
+ * Alterna entre tabs
+ */
+function switchTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+    });
+
+    document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+    document.getElementById(`tab-${tabName}`).classList.add('active');
+
+    if (tabName === 'historico') {
+        loadNotesHistory();
+    }
+}
+
+/**
+ * Navega entre steps
+ */
+function goToStep(stepName) {
+    document.querySelectorAll('.step').forEach(step => {
+        step.classList.remove('active');
+    });
+    document.getElementById(`step-${stepName}`).classList.add('active');
+    appState.currentStep = stepName;
+}
+
+/**
+ * Handlers de gravação de áudio
+ */
+async function handleRecordStart() {
+    try {
+        if (appState.audioRecorder.isStopped()) {
+            await appState.audioRecorder.initialize();
+        }
+
+        if (appState.audioRecorder.isPaused()) {
+            appState.audioRecorder.resume();
+        } else {
+            appState.audioRecorder.start();
+        }
+
+        updateRecordingUI('recording');
+    } catch (error) {
+        console.error('Erro ao iniciar gravação:', error);
+        showToast(error.message, 'error');
+    }
+}
+
+function handleRecordPause() {
+    appState.audioRecorder.pause();
+    updateRecordingUI('paused');
+}
+
+function handleRecordStop() {
+    appState.audioRecorder.stop();
+    updateRecordingUI('stopped');
+    
+    // Mostrar preview do áudio
+    const audioURL = appState.audioRecorder.getAudioURL();
+    const audioPlayer = document.getElementById('audio-player');
+    audioPlayer.src = audioURL;
+    document.getElementById('audio-preview').style.display = 'block';
+}
+
+function handleRerecord() {
+    appState.audioRecorder.reset();
+    document.getElementById('audio-preview').style.display = 'none';
+    updateRecordingUI('idle');
+}
+
+function updateRecordingUI(state) {
+    const statusElement = document.getElementById('recording-status');
+    const btnRecord = document.getElementById('btn-record');
+    const btnPause = document.getElementById('btn-pause');
+    const btnStop = document.getElementById('btn-stop');
+
+    // Reset classes
+    statusElement.className = '';
+    btnRecord.classList.remove('recording');
+
+    switch (state) {
+        case 'recording':
+            statusElement.textContent = '🔴 Gravando';
+            statusElement.className = 'status-recording';
+            btnRecord.classList.add('recording');
+            btnRecord.disabled = true;
+            btnPause.disabled = false;
+            btnStop.disabled = false;
+            break;
+        
+        case 'paused':
+            statusElement.textContent = '⏸️ Pausado';
+            statusElement.className = 'status-paused';
+            btnRecord.disabled = false;
+            btnRecord.querySelector('.text').textContent = 'Retomar';
+            btnPause.disabled = true;
+            btnStop.disabled = false;
+            break;
+        
+        case 'stopped':
+            statusElement.textContent = '✅ Gravação finalizada';
+            statusElement.className = 'status-stopped';
+            btnRecord.disabled = true;
+            btnPause.disabled = true;
+            btnStop.disabled = true;
+            break;
+        
+        case 'idle':
+        default:
+            statusElement.textContent = 'Aguardando';
+            statusElement.className = 'status-idle';
+            btnRecord.disabled = false;
+            btnRecord.querySelector('.text').textContent = 'Iniciar Gravação';
+            btnPause.disabled = true;
+            btnStop.disabled = true;
+            break;
+    }
+}
+
+/**
+ * Upload do áudio
+ */
+async function handleAudioUpload() {
+    try {
+        const audioBlob = appState.audioRecorder.getAudioBlob();
+        if (!audioBlob) {
+            throw new Error('Nenhum áudio gravado');
+        }
+
+        showToast('Enviando áudio...', 'info');
+
+        const formData = new FormData();
+        formData.append('file', audioBlob, 'audio.webm');
+        formData.append('environment', appState.selectedEnvironment);
+        formData.append('specialty', appState.selectedSpecialty);
+
+        const response = await apiRequest('/audios/upload', 'POST', formData, true);
+        appState.uploadedAudioId = response.id;
+
+        showToast('✅ Áudio enviado com sucesso!', 'success');
+        
+        // Ir para próximo passo
+        goToStep('patient');
+    } catch (error) {
+        console.error('Erro ao enviar áudio:', error);
+        showToast('Erro ao enviar áudio: ' + error.message, 'error');
+    }
+}
+
+/**
+ * Gera nota SOAP
+ */
+async function handleGenerateSOAP() {
+    try {
+        const patientName = document.getElementById('patient-name').value;
+        const patientAge = document.getElementById('patient-age').value;
+        const patientGender = document.getElementById('patient-gender').value;
+        const chiefComplaint = document.getElementById('chief-complaint').value;
+
+        if (!patientName) {
+            showToast('Por favor, informe o nome do paciente', 'warning');
+            return;
+        }
+
+        // Mostrar indicador de processamento
+        document.getElementById('processing-status').style.display = 'block';
+        document.getElementById('btn-generate-soap').disabled = true;
+
+        // Passo 1: Transcrever áudio
+        document.getElementById('status-transcribing').style.display = 'block';
+        const transcription = await apiRequest(`/audios/${appState.uploadedAudioId}/transcribe`, 'POST');
+        appState.audioRecorder.renderTranscriptionDisclaimer(transcription);
+        
+        // Passo 2: Gerar SOAP
+        document.getElementById('status-transcribing').style.display = 'none';
+        document.getElementById('status-generating').style.display = 'block';
+
+        const noteData = {
+            audio_id: appState.uploadedAudioId,
+            patient_name: patientName,
+            patient_age: patientAge ? parseInt(patientAge) : null,
+            patient_gender: patientGender || null,
+            chief_complaint: chiefComplaint || null
+        };
+
+        const response = await apiRequest('/notes', 'POST', noteData);
+        appState.currentNoteId = response.id;
+
+        showToast('✅ Nota SOAP gerada com sucesso!', 'success');
+
+        // Processar e exibir resultado
+        const soapData = {
+            soap: {
+                subjetivo: response.subjective,
+                objetivo: response.objective,
+                avaliacao: response.assessment,
+                plano: response.plan
+            },
+            sistemas_nao_abordados: response.sistemas_nao_abordados || [],
+            diagnosticos_nanda: response.nanda_diagnoses || [],
+            // Resposta completa: o soapGenerator extrai disclaimer, rodape_legal,
+            // ai_metadata e requer_validacao
+            compliance: response
+        };
+
+        soapGenerator.displaySOAPResult(soapData);
+        
+        // Ir para step final
+        goToStep('soap');
+    } catch (error) {
+        console.error('Erro ao gerar SOAP:', error);
+        showToast('Erro ao gerar nota SOAP: ' + error.message, 'error');
+    } finally {
+        document.getElementById('processing-status').style.display = 'none';
+        document.getElementById('btn-generate-soap').disabled = false;
+    }
+}
+
+/**
+ * Carrega histórico de notas
+ */
+async function loadNotesHistory() {
+    const container = document.getElementById('notes-history');
+    container.innerHTML = '<p class="loading">Carregando histórico...</p>';
+
+    try {
+        const response = await apiRequest('/notes', 'GET');
+        const notes = response.notes || [];
+
+        if (notes.length === 0) {
+            container.innerHTML = '<p class="text-center" style="color: var(--text-medium); padding: 2rem;">Nenhuma nota criada ainda.</p>';
+            return;
+        }
+
+        container.innerHTML = notes.map(note => `
+            <div class="note-card" onclick="viewNote(${note.id})">
+                <div class="note-header">
+                    <span class="note-date">${new Date(note.created_at).toLocaleString('pt-BR')}</span>
+                    <span class="note-status ${note.status}">${note.status}</span>
+                </div>
+                <h3 class="note-patient">${note.patient_name}</h3>
+                <div class="note-context">
+                    ${note.environment || 'Sem ambiente'} • ${note.specialty || 'Sem especialidade'}
+                </div>
+            </div>
+        `).join('');
+    } catch (error) {
+        console.error('Erro ao carregar histórico:', error);
+        container.innerHTML = '<p class="text-center" style="color: var(--danger-color);">Erro ao carregar histórico.</p>';
+    }
+}
+
+/**
+ * Visualiza uma nota do histórico
+ */
+function viewNote(noteId) {
+    showToast('Funcionalidade de visualização em desenvolvimento', 'info');
+    // TODO: Implementar visualização completa de nota
+}
+
+/**
+ * Reseta para criar nova nota
+ */
+function resetToNewNote() {
+    // Limpar estado
+    appState.currentStep = 'context';
+    appState.uploadedAudioId = null;
+    appState.currentNoteId = null;
+
+    // Limpar formulários
+    document.getElementById('environment').value = '';
+    document.getElementById('specialty').value = '';
+    document.getElementById('specialty').disabled = true;
+    document.getElementById('patient-name').value = '';
+    document.getElementById('patient-age').value = '';
+    document.getElementById('patient-gender').value = '';
+    document.getElementById('chief-complaint').value = '';
+
+    // Limpar áudio
+    if (appState.audioRecorder) {
+        appState.audioRecorder.reset();
+    }
+    document.getElementById('audio-preview').style.display = 'none';
+    updateRecordingUI('idle');
+
+    // Limpar SOAP
+    soapGenerator.reset();
+
+    // Voltar ao primeiro step
+    goToStep('context');
+
+    showToast('Pronto para nova nota', 'success');
+}
+
+/**
+ * Logout
+ */
+function logout() {
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+    window.location.href = '/login.html';
+}
+
+/**
+ * Exibe toast notification
+ */
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    
+    const icons = {
+        success: '✅',
+        error: '❌',
+        warning: '⚠️',
+        info: 'ℹ️'
+    };
+
+    toast.innerHTML = `
+        <span class="toast-icon">${icons[type]}</span>
+        <span class="toast-message">${message}</span>
+    `;
+
+    container.appendChild(toast);
+
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}

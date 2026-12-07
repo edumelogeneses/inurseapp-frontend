@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - iNurseApp</title>
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/consent.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="dashboard-header">
+        <div class="header-container">
+            <div class="logo">
+                <h1>🏥 iNurseApp</h1>
+            </div>
+            <div class="user-info">
+                <span id="user-name">Carregando...</span>
+                <a href="#" id="privacy-consent-link" class="btn-secondary">🔒 Privacidade e Consentimento</a>
+                <button id="logout-btn" class="btn-secondary">Sair</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="dashboard-main">
+        <div class="dashboard-container">
+            
+            <!-- Tabs de Navegação -->
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="nova-nota">Nova Nota SOAP</button>
+                <button class="tab-btn" data-tab="historico">Histórico</button>
+            </div>
+
+            <!-- Tab: Nova Nota SOAP -->
+            <div id="tab-nova-nota" class="tab-content active">
+                
+                <!-- Step 1: Seleção de Contexto -->
+                <div id="step-context" class="step active">
+                    <div class="card">
+                        <h2>1. Contexto Clínico</h2>
+                        <p class="subtitle">Selecione o ambiente e especialidade para otimizar a documentação</p>
+                        
+                        <div class="form-group">
+                            <label for="environment">Ambiente</label>
+                            <select id="environment" class="form-control" required>
+                                <option value="">Carregando...</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="specialty">Especialidade</label>
+                            <select id="specialty" class="form-control" disabled required>
+                                <option value="">Selecione primeiro o ambiente</option>
+                            </select>
+                        </div>
+
+                        <button id="btn-start-recording" class="btn-primary" disabled>
+                            Continuar para Gravação
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Gravação de Áudio -->
+                <div id="step-recording" class="step">
+                    <div class="card">
+                        <h2>2. Gravação da Consulta</h2>
+                        <p class="subtitle">Grave o atendimento para transcrição e geração automática da nota SOAP</p>
+                        
+                        <!-- Audio Recorder -->
+                        <div class="audio-recorder">
+                            <div class="recorder-visual">
+                                <canvas id="audioVisualizer" width="600" height="100"></canvas>
+                            </div>
+                            
+                            <div class="recorder-controls">
+                                <button id="btn-record" class="btn-record">
+                                    <span class="icon">🎤</span>
+                                    <span class="text">Iniciar Gravação</span>
+                                </button>
+                                <button id="btn-pause" class="btn-pause" disabled>
+                                    <span class="icon">⏸️</span>
+                                    <span class="text">Pausar</span>
+                                </button>
+                                <button id="btn-stop" class="btn-stop" disabled>
+                                    <span class="icon">⏹️</span>
+                                    <span class="text">Finalizar</span>
+                                </button>
+                            </div>
+
+                            <div class="recorder-info">
+                                <div class="timer">
+                                    <span class="icon">⏱️</span>
+                                    <span id="recording-time">00:00</span>
+                                </div>
+                                <div class="status">
+                                    <span id="recording-status" class="status-idle">Aguardando</span>
+                                </div>
+                            </div>
+
+                            <!-- Audio Preview -->
+                            <div id="audio-preview" class="audio-preview" style="display: none;">
+                                <h3>Pré-visualização</h3>
+                                <audio id="audio-player" controls></audio>
+                                <div class="preview-actions">
+                                    <button id="btn-rerecord" class="btn-secondary">Regravar</button>
+                                    <button id="btn-upload" class="btn-primary">Enviar para Transcrição</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Informações do Paciente -->
+                <div id="step-patient" class="step">
+                    <div class="card">
+                        <h2>3. Informações do Paciente</h2>
+                        <p class="subtitle">Dados básicos para personalizar a nota SOAP</p>
+                        
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="patient-name">Nome do Paciente</label>
+                                <input type="text" id="patient-name" class="form-control" placeholder="Ex: João da Silva">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="patient-age">Idade</label>
+                                <input type="number" id="patient-age" class="form-control" placeholder="Ex: 45" min="0" max="150">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="patient-gender">Sexo</label>
+                                <select id="patient-gender" class="form-control">
+                                    <option value="">Não informado</option>
+                                    <option value="M">Masculino</option>
+                                    <option value="F">Feminino</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="chief-complaint">Queixa Principal (opcional)</label>
+                                <input type="text" id="chief-complaint" class="form-control" placeholder="Ex: Dor torácica há 2 horas">
+                            </div>
+                        </div>
+
+                        <div class="processing-status" id="processing-status" style="display: none;">
+                            <div class="spinner"></div>
+                            <div class="status-messages">
+                                <p id="status-transcribing" class="status-msg">⏳ Transcrevendo áudio...</p>
+                                <p id="status-generating" class="status-msg" style="display: none;">🤖 Gerando nota SOAP com Claude...</p>
+                            </div>
+                        </div>
+
+                        <button id="btn-generate-soap" class="btn-primary">Gerar Nota SOAP</button>
+                    </div>
+                </div>
+
+                <!-- Step 4: Nota SOAP Gerada -->
+                <div id="step-soap" class="step">
+                    <div class="soap-result">
+
+                        <!-- Disclaimer de IA: transcrição e nota SOAP -->
+                        <div id="transcription-disclaimer"></div>
+                        <div id="soap-disclaimer"></div>
+                        
+                        <!-- SOAP Sections -->
+                        <div class="card">
+                            <h2>Nota SOAP</h2>
+                            
+                            <div class="soap-section">
+                                <h3>S - Subjetivo</h3>
+                                <textarea id="soap-subjective" class="soap-textarea" rows="4"></textarea>
+                            </div>
+
+                            <div class="soap-section">
+                                <h3>O - Objetivo</h3>
+                                <textarea id="soap-objective" class="soap-textarea" rows="4"></textarea>
+                            </div>
+
+                            <div class="soap-section">
+                                <h3>A - Avaliação</h3>
+                                <textarea id="soap-assessment" class="soap-textarea" rows="4"></textarea>
+                            </div>
+
+                            <div class="soap-section">
+                                <h3>P - Plano</h3>
+                                <textarea id="soap-plan" class="soap-textarea" rows="4"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Sistemas Não Abordados -->
+                        <div class="card">
+                            <h2>⚠️ Sistemas Não Abordados</h2>
+                            <p class="subtitle">Sistemas que não foram avaliados nesta consulta</p>
+                            <div id="sistemas-nao-abordados" class="sistemas-list">
+                                <!-- Preenchido dinamicamente -->
+                            </div>
+                        </div>
+
+                        <!-- Diagnósticos NANDA -->
+                        <div class="card">
+                            <h2>📋 Diagnósticos de Enfermagem (NANDA-I)</h2>
+                            <div id="diagnosticos-nanda" class="diagnosticos-list">
+                                <!-- Preenchido dinamicamente -->
+                            </div>
+                        </div>
+
+                        <!-- Ações de Exportação -->
+                        <div class="card export-actions">
+                            <h2>💾 Exportar Nota</h2>
+
+                            <!-- Validação clínica obrigatória antes de salvar/exportar -->
+                            <div id="clinical-validation" class="clinical-validation" style="display: none;">
+                                <label for="clinical-validation-checkbox">
+                                    <input type="checkbox" id="clinical-validation-checkbox">
+                                    <span>Li e validei clinicamente</span>
+                                </label>
+                            </div>
+
+                            <div class="export-buttons">
+                                <button id="btn-copy-clipboard" class="btn-export">
+                                    📋 Copiar para e-SUS
+                                </button>
+                                <button id="btn-download-txt" class="btn-export">
+                                    📄 Download TXT
+                                </button>
+                                <button id="btn-download-pdf" class="btn-export">
+                                    📑 Download PDF
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Botão Nova Nota -->
+                        <div class="card">
+                            <button id="btn-new-note" class="btn-primary full-width">
+                                ➕ Criar Nova Nota
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Histórico -->
+            <div id="tab-historico" class="tab-content">
+                <div class="card">
+                    <h2>📚 Histórico de Notas</h2>
+                    <div id="notes-history" class="notes-history">
+                        <p class="loading">Carregando histórico...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/audio-recorder.js"></script>
+    <script src="js/ai-disclaimer.js"></script>
+    <script src="js/consent-manager.js"></script>
+    <script src="js/soap-generator.js"></script>
+    <script src="js/dashboard.js"></script>
+</body>
+</html>

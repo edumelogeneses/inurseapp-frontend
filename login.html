@@ -5,16 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - iNurseApp</title>
     <link rel="stylesheet" href="css/style.css">
-    
-    <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-5F3XF8G5KN"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'G-5F3XF8G5KN');
-    </script>
-    
+    <link rel="stylesheet" href="css/consent.css">
     <style>
         .auth-page {
             min-height: 100vh;
@@ -147,6 +138,7 @@
 
     <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/consent-manager.js"></script>
     <script>
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -187,10 +179,8 @@
                         </div>
                     `;
                     
-                    // Redirecionar para dashboard
-                    setTimeout(() => {
-                        window.location.href = 'dashboard.html';
-                    }, 1000);
+                    // Verificar consentimento LGPD e redirecionar para dashboard
+                    await completeLogin('dashboard.html');
                 } else {
                     throw new Error(data.detail || 'Erro ao fazer login');
                 }
