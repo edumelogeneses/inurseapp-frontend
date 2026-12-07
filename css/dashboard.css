@@ -487,102 +487,7 @@ body {
     background: var(--bg-page);
 }
 
-/* P4: Botão copiar sugestão */
-.btn-copiar-sugestao {
-    padding: 0.5rem 1rem;
-    border: 1px solid var(--primary-color);
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--primary-color);
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.btn-copiar-sugestao:hover {
-    background: var(--primary-color);
-    color: white;
-}
-
-/* P4: Preview do texto sugerido no card */
-.texto-sugerido-preview {
-    margin-top: 0.5rem;
-    padding: 0.5rem 0.75rem;
-    background: var(--bg-card);
-    border: 1px dashed var(--border-color);
-    border-radius: var(--radius-sm);
-    font-size: 0.8rem;
-    color: var(--text-medium);
-    font-family: monospace;
-    white-space: pre-wrap;
-}
-
-/* P3: Seção transcrição original */
-.transcricao-original-section {
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-left: 4px solid var(--primary-color);
-    border-radius: var(--radius-md);
-    padding: 1.25rem 1.5rem;
-    margin-bottom: 1.5rem;
-}
-
-.transcricao-header {
-    display: flex;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-bottom: 0.75rem;
-}
-
-.transcricao-title {
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--text-dark);
-    margin: 0;
-    flex: 1;
-}
-
-.transcricao-subtitle {
-    font-size: 0.8rem;
-    color: var(--text-medium);
-    margin: 0;
-    flex-basis: 100%;
-}
-
-.btn-copiar-transcricao {
-    padding: 0.4rem 0.9rem;
-    border: 1px solid var(--primary-color);
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--primary-color);
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    white-space: nowrap;
-}
-
-.btn-copiar-transcricao:hover {
-    background: var(--primary-color);
-    color: white;
-}
-
-.transcricao-box {
-    background: var(--bg-page);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
-    padding: 1rem;
-    font-size: 0.875rem;
-    color: var(--text-dark);
-    line-height: 1.6;
-    white-space: pre-wrap;
-    max-height: 200px;
-    overflow-y: auto;
-}
-
-/* ==================== DIAGNÓSTICOS CIPE® ==================== */
+/* ==================== DIAGNÓSTICOS NANDA ==================== */
 .diagnosticos-list {
     display: grid;
     gap: 1.5rem;
@@ -924,255 +829,84 @@ body {
 .mb-2 { margin-bottom: 1rem; }
 .mb-3 { margin-bottom: 1.5rem; }
 
-/* ==================== DISABLED STATES ==================== */
-button:disabled {
+/* ==================== COMPLIANCE (LGPD / IA) ==================== */
+a.btn-secondary {
+    text-decoration: none;
+}
+
+.clinical-validation {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background: #fffbeb;
+    border: 1px solid #f59e0b;
+    border-radius: var(--radius-md);
+}
+
+.clinical-validation label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-export:disabled {
     opacity: 0.5;
     cursor: not-allowed;
-    background-color: #ccc !important;
-    border-color: #999 !important;
-}
-
-button:disabled:hover {
     transform: none;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    box-shadow: none;
 }
 
-/* ==================== MODAL COMPLEMENTO ==================== */
-.modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.7);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-    animation: fadeIn 0.2s ease;
-}
-
-.modal-content {
-    background: white;
-    border-radius: 12px;
-    max-width: 600px;
-    width: 90%;
+/* Overlay "Privacidade e Consentimento": lista pode ser maior que a tela */
+#privacy-overlay .consent-modal {
+    max-width: 680px;
     max-height: 90vh;
     overflow-y: auto;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-    animation: slideUp 0.3s ease;
 }
 
-.modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 20px 25px;
-    border-bottom: 1px solid #e5e7eb;
+#privacy-overlay .consent-btn {
+    background: #f1f5f9;
+    color: #475569;
 }
 
-.modal-header h2 {
-    margin: 0;
-    color: var(--primary-color);
+#privacy-overlay .consent-btn:hover {
+    background: #e2e8f0;
 }
 
-.modal-close {
-    background: none;
-    border: none;
-    font-size: 28px;
-    cursor: pointer;
-    color: #6b7280;
-    padding: 0;
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 4px;
-}
-
-.modal-close:hover {
-    background: #f3f4f6;
-    color: #1f2937;
-}
-
-.modal-body {
-    padding: 25px;
-}
-
-.complement-info {
-    background: #f0f9ff;
-    border-left: 4px solid var(--primary-color);
-    padding: 15px;
-    border-radius: 8px;
-    margin-bottom: 20px;
-}
-
-.complement-info p {
-    margin: 5px 0;
-}
-
-.complement-info .hint {
-    color: #6b7280;
-    font-size: 0.9em;
-}
-
-.economy-badge {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-    color: white !important;
-    padding: 8px 12px;
-    border-radius: 6px;
-    font-weight: 600;
-    display: inline-block;
-    margin-top: 10px;
-}
-
-.recording-controls {
+/* ==================== RODAPÉ (LEGAL & LGPD) ==================== */
+.dashboard-footer {
+    max-width: 1400px;
+    margin: 2rem auto 0;
+    padding: 1.5rem 2rem 2rem;
+    border-top: 1px solid var(--border-color);
     text-align: center;
-    padding: 20px 0;
+    font-size: 0.875rem;
+    color: var(--text-medium);
 }
 
-#complement-visualizer {
-    width: 100%;
-    height: 100px;
-    background: #1f2937;
-    border-radius: 8px;
-    margin-bottom: 20px;
+.dashboard-footer .footer-col h4 {
+    margin-bottom: 0.5rem;
+    color: var(--text-dark);
 }
 
-.button-group {
+.dashboard-footer .footer-col ul {
+    list-style: none;
+    padding: 0;
     display: flex;
-    gap: 10px;
+    flex-wrap: wrap;
     justify-content: center;
-    margin: 15px 0;
+    gap: 0.5rem 1.5rem;
 }
 
-.duration-display {
-    font-size: 1.2em;
+.dashboard-footer a {
     color: var(--primary-color);
-    font-weight: 600;
-    margin-top: 10px;
+    text-decoration: none;
 }
 
-.economy-info {
-    color: #059669;
-    font-weight: 600;
-    margin-top: 10px;
+.dashboard-footer a:hover {
+    text-decoration: underline;
 }
 
-/* ==================== VISUALIZAÇÃO DE NOTA (HISTÓRICO) ==================== */
-.soap-section {
-    margin-bottom: 24px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid #e5e7eb;
-}
-
-.soap-section:last-of-type {
-    border-bottom: none;
-}
-
-.soap-section h3 {
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--primary-color);
-    margin: 0 0 12px;
-}
-
-.soap-field {
-    margin-bottom: 14px;
-}
-
-.soap-field label {
-    display: block;
-    font-size: 0.8rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: #6b7280;
-    letter-spacing: 0.05em;
-    margin-bottom: 4px;
-}
-
-.soap-field p {
-    margin: 0;
-    color: #1f2937;
-    line-height: 1.6;
-    white-space: pre-wrap;
-}
-
-.modal-nanda-item {
-    background: #f9fafb;
-    border-left: 3px solid var(--primary-color);
-    padding: 10px 14px;
-    border-radius: 0 6px 6px 0;
-    margin-bottom: 8px;
-}
-
-.modal-nanda-item strong {
-    display: block;
-    color: #1f2937;
-    margin-bottom: 4px;
-}
-
-.modal-nanda-item p {
-    margin: 2px 0;
-    font-size: 0.88rem;
-    color: #6b7280;
-}
-
-.sistema-tag {
-    display: inline-block;
-    background: #fef3c7;
-    color: #92400e;
-    border: 1px solid #fcd34d;
-    padding: 3px 10px;
-    border-radius: 20px;
-    font-size: 0.82rem;
-    font-weight: 500;
-}
-
-.note-status {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.78rem;
-    font-weight: 600;
-}
-
-.note-status.draft      { background: #f3f4f6; color: #6b7280; }
-.note-status.generated  { background: #dbeafe; color: #1d4ed8; }
-.note-status.reviewed   { background: #d1fae5; color: #065f46; }
-.note-status.finalized  { background: #dcfce7; color: #15803d; }
-.note-status.archived   { background: #f3f4f6; color: #9ca3af; }
-
-/* ==================== BOTÃO DE COMPLEMENTO ==================== */
-.btn-record-complement {
-    background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
-    color: white;
-    border: none;
-    padding: 8px 16px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 600;
-    transition: all 0.2s;
-}
-
-.btn-record-complement:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
-}
-
-@keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-@keyframes slideUp {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+.dashboard-footer .footer-dpo {
+    margin-top: 1rem;
 }

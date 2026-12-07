@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Política de Privacidade e Dados do Encarregado (DPO) — iNurseApp" />
+  <title>Privacidade & LGPD — iNurseApp</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:  #1B2B6B;
+      --blue:  #2563EB;
+      --teal:  #00C9A7;
+      --dark:  #1E293B;
+      --gray:  #64748B;
+      --light: #F8FAFC;
+      --white: #FFFFFF;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md: 0 4px 16px rgba(0,0,0,.10);
+      --radius: 14px;
+      --transition: .22s ease;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--light);
+      color: var(--dark);
+      line-height: 1.7;
+    }
+
+    /* ── Navbar ─────────────────────────────────────────── */
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      background: rgba(255,255,255,.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      padding: 16px 0;
+    }
+    .navbar .container {
+      max-width: 1200px; margin: 0 auto; padding: 0 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .navbar .logo {
+      font-size: 20px; font-weight: 800; color: var(--navy);
+      text-decoration: none;
+    }
+    .navbar .logo span { color: var(--teal); }
+    .navbar-links { display: flex; gap: 24px; align-items: center; }
+    .navbar-links a {
+      font-size: 14px; font-weight: 500; color: var(--gray);
+      text-decoration: none; transition: color var(--transition);
+    }
+    .navbar-links a:hover { color: var(--navy); }
+    .btn-nav {
+      background: var(--navy); color: var(--white);
+      padding: 10px 22px; border-radius: 10px;
+      font-size: 14px; font-weight: 600; text-decoration: none;
+      transition: background var(--transition);
+    }
+    .btn-nav:hover { background: var(--blue); }
+
+    /* ── Content ────────────────────────────────────────── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+    .page-header {
+      padding: 140px 0 60px;
+      text-align: center;
+      background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+      color: var(--white);
+    }
+    .page-header h1 {
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .page-header p {
+      font-size: 16px;
+      color: rgba(255,255,255,.70);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .content-section {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 60px 24px;
+    }
+
+    .content-section h2 {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--navy);
+      margin: 48px 0 16px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--teal);
+    }
+    .content-section h2:first-of-type { margin-top: 0; }
+
+    .content-section h3 {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--dark);
+      margin: 32px 0 12px;
+    }
+
+    .content-section p {
+      font-size: 15px;
+      color: var(--gray);
+      margin-bottom: 16px;
+    }
+
+    .content-section ul, .content-section ol {
+      padding-left: 24px;
+      margin-bottom: 16px;
+    }
+    .content-section li {
+      font-size: 15px;
+      color: var(--gray);
+      margin-bottom: 8px;
+    }
+
+    .content-section a {
+      color: var(--blue);
+      text-decoration: none;
+    }
+    .content-section a:hover { text-decoration: underline; }
+
+    /* ── DPO Card ───────────────────────────────────────── */
+    .dpo-card {
+      background: var(--white);
+      border: 2px solid var(--teal);
+      border-radius: var(--radius);
+      padding: 32px;
+      margin: 32px 0;
+      box-shadow: var(--shadow-md);
+    }
+    .dpo-card h3 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--navy);
+      margin: 0 0 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .dpo-card .dpo-icon {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--teal), var(--blue));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .dpo-card .dpo-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 600px) {
+      .dpo-card .dpo-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .dpo-card .dpo-item label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: rgba(0,0,0,.35);
+      margin-bottom: 4px;
+    }
+    .dpo-card .dpo-item span {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--dark);
+    }
+    .dpo-card .dpo-item a {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--blue);
+      text-decoration: none;
+    }
+    .dpo-card .dpo-item a:hover { text-decoration: underline; }
+
+    /* ── Rights table ───────────────────────────────────── */
+    .rights-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 24px 0;
+      font-size: 14px;
+    }
+    .rights-table th, .rights-table td {
+      text-align: left;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+    }
+    .rights-table th {
+      font-weight: 600;
+      color: var(--navy);
+      background: var(--light);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+    .rights-table td { color: var(--gray); }
+
+    /* ── Footer ─────────────────────────────────────────── */
+    .footer {
+      background: var(--dark);
+      padding: 60px 0 32px;
+    }
+    .footer-top {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 40px;
+      margin-bottom: 48px;
+    }
+    .footer-brand .logo { font-size: 20px; font-weight: 800; color: var(--white); margin-bottom: 12px; }
+    .footer-brand p { font-size: 14px; color: rgba(255,255,255,.50); max-width: 260px; margin: 0; }
+    .footer-col h4 {
+      font-size: 13px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .07em; color: rgba(255,255,255,.40); margin-bottom: 16px;
+    }
+    .footer-col ul { display: flex; flex-direction: column; gap: 10px; list-style: none; }
+    .footer-col a { font-size: 14px; color: rgba(255,255,255,.65); text-decoration: none; transition: color var(--transition); }
+    .footer-col a:hover { color: var(--teal); }
+    .social-links { display: flex; gap: 10px; margin-top: 16px; }
+    .social-link {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: rgba(255,255,255,.08);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; text-decoration: none;
+      transition: background var(--transition);
+    }
+    .social-link:hover { background: rgba(255,255,255,.18); }
+    .footer-bottom {
+      border-top: 1px solid rgba(255,255,255,.08);
+      padding-top: 28px;
+      display: flex; flex-direction: column; gap: 8px;
+      align-items: center; text-align: center;
+    }
+    .footer-bottom p { font-size: 13px; color: rgba(255,255,255,.35); margin: 0; }
+    .footer-bottom a { color: var(--teal); text-decoration: none; }
+    .footer-bottom a:hover { text-decoration: underline; }
+
+    @media (min-width: 600px)  { .footer-top { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) {
+      .footer-top { grid-template-columns: 2fr 1fr 1fr 1fr; }
+      .footer-bottom { flex-direction: row; justify-content: space-between; text-align: left; }
+    }
+
+    .last-update {
+      text-align: center;
+      font-size: 13px;
+      color: rgba(0,0,0,.35);
+      padding: 16px 0 0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══ NAVBAR ═══════════════════════════════════════════ -->
+<nav class="navbar">
+  <div class="container">
+    <a href="index.html" class="logo">iNurse<span>app</span></a>
+    <div class="navbar-links">
+      <a href="index.html">Início</a>
+      <a href="index.html#features">Funcionalidades</a>
+      <a href="login.html" class="btn-nav">Entrar</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══ HEADER ══════════════════════════════════════════ -->
+<header class="page-header">
+  <div class="container">
+    <h1>Privacidade & LGPD</h1>
+    <p>Transparência no tratamento dos seus dados pessoais de saúde.</p>
+  </div>
+</header>
+
+<!-- ═══ CONTENT ═════════════════════════════════════════ -->
+<section class="content-section">
+
+  <!-- DPO CARD -->
+  <div id="dpo" class="dpo-card">
+    <h3>
+      <div class="dpo-icon">🛡️</div>
+      Encarregado de Dados (DPO)
+    </h3>
+    <p style="font-size:14px; color:var(--gray); margin-bottom:20px;">
+      Conforme Art. 41 da LGPD, o iNurseApp indica o seguinte encarregado pelo tratamento de dados pessoais:
+    </p>
+    <div class="dpo-grid">
+      <div class="dpo-item">
+        <label>Nome</label>
+        <span>Eduardo Elias de Melo</span>
+      </div>
+      <div class="dpo-item">
+        <label>Função</label>
+        <span>Encarregado de Dados (DPO)</span>
+      </div>
+      <div class="dpo-item">
+        <label>E-mail</label>
+        <a href="mailto:dpo@inurseapp.com">dpo@inurseapp.com</a>
+      </div>
+      <div class="dpo-item">
+        <label>Formação</label>
+        <span>Enfermeiro — COREN-SP 161267</span>
+      </div>
+    </div>
+  </div>
+
+  <h2>1. Introdução</h2>
+  <p>
+    O iNurseApp ("Plataforma") é uma aplicação SaaS de documentação clínica de enfermagem assistida por
+    inteligência artificial, desenvolvida e mantida por Eduardo Elias de Melo ("Controlador"), com sede em
+    Jundiaí, São Paulo, Brasil.
+  </p>
+  <p>
+    Esta página descreve como coletamos, usamos, armazenamos e protegemos seus dados pessoais, em
+    conformidade com a Lei nº 13.709/2018 (Lei Geral de Proteção de Dados Pessoais — LGPD).
+  </p>
+
+  <h2>2. Dados que coletamos</h2>
+  <h3>Dados de cadastro</h3>
+  <ul>
+    <li>Nome completo, e-mail, senha (hash), registro profissional (COREN)</li>
+  </ul>
+  <h3>Dados clínicos (sensíveis — Art. 11 da LGPD)</h3>
+  <ul>
+    <li>Áudios de consulta enviados para transcrição</li>
+    <li>Notas clínicas geradas (SOAP, SAE, SBAR, escalas)</li>
+    <li>Informações de saúde de pacientes inseridas pelo profissional</li>
+  </ul>
+  <h3>Dados técnicos</h3>
+  <ul>
+    <li>Endereço IP, User-Agent, registros de consentimento, logs de acesso</li>
+  </ul>
+
+  <h2>3. Bases legais (Art. 7º e 11 da LGPD)</h2>
+  <ul>
+    <li><strong>Consentimento explícito</strong> — para tratamento de dados sensíveis de saúde (Art. 11, I)</li>
+    <li><strong>Execução de contrato</strong> — para prestação do serviço contratado (Art. 7º, V)</li>
+    <li><strong>Obrigação legal</strong> — para manutenção de registros exigidos por normas do setor (Art. 7º, II)</li>
+    <li><strong>Legítimo interesse</strong> — para melhorias na plataforma e segurança (Art. 7º, IX)</li>
+  </ul>
+
+  <h2>4. Uso de Inteligência Artificial</h2>
+  <p>
+    O iNurseApp utiliza modelos de inteligência artificial para gerar documentação clínica. Todos os
+    conteúdos gerados por IA são <strong>sugestões que requerem validação profissional</strong> antes de serem
+    incorporados ao prontuário do paciente.
+  </p>
+  <p>
+    Os dados são processados pelos seguintes operadores de IA:
+  </p>
+  <ul>
+    <li><strong>Anthropic (Claude)</strong> — geração de notas SOAP, SAE, escalas e complementos clínicos. Sede nos EUA.</li>
+    <li><strong>Groq (Whisper)</strong> — transcrição de áudios clínicos. Sede nos EUA.</li>
+  </ul>
+  <p>
+    A transferência internacional de dados ocorre com base no Art. 33 da LGPD, mediante consentimento
+    específico do titular e cláusulas contratuais padrão com os operadores.
+  </p>
+
+  <h2>5. Seus direitos (Art. 18 da LGPD)</h2>
+  <table class="rights-table">
+    <thead>
+      <tr>
+        <th>Direito</th>
+        <th>Descrição</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Confirmação e acesso</strong></td>
+        <td>Saber se tratamos seus dados e obter cópia deles</td>
+      </tr>
+      <tr>
+        <td><strong>Correção</strong></td>
+        <td>Corrigir dados incompletos, inexatos ou desatualizados</td>
+      </tr>
+      <tr>
+        <td><strong>Anonimização ou bloqueio</strong></td>
+        <td>Solicitar tratamento restrito de dados desnecessários</td>
+      </tr>
+      <tr>
+        <td><strong>Eliminação</strong></td>
+        <td>Pedir exclusão de dados tratados com base no consentimento</td>
+      </tr>
+      <tr>
+        <td><strong>Portabilidade</strong></td>
+        <td>Receber seus dados em formato estruturado</td>
+      </tr>
+      <tr>
+        <td><strong>Revogação do consentimento</strong></td>
+        <td>Retirar consentimentos a qualquer momento</td>
+      </tr>
+      <tr>
+        <td><strong>Revisão de decisões automatizadas</strong></td>
+        <td>Solicitar revisão humana de conteúdo gerado por IA (Art. 20)</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    Para exercer qualquer direito, entre em contato com o Encarregado de Dados em
+    <a href="mailto:dpo@inurseapp.com">dpo@inurseapp.com</a>. Responderemos em até 15 dias úteis.
+  </p>
+
+  <h2>6. Segurança</h2>
+  <ul>
+    <li>Criptografia em trânsito (HTTPS/TLS) e em repouso</li>
+    <li>Autenticação com JWT e hash bcrypt de senhas</li>
+    <li>Registros de consentimento imutáveis com hash SHA-256</li>
+    <li>Monitoramento contínuo de acesso e logs de auditoria</li>
+    <li>Hospedagem em infraestrutura com certificações de segurança (Railway / Netlify)</li>
+  </ul>
+
+  <h2>7. Retenção de dados</h2>
+  <p>
+    Os dados pessoais são mantidos enquanto sua conta estiver ativa ou pelo período necessário para cumprir
+    obrigações legais. Registros de consentimento são mantidos por no mínimo 5 anos após a revogação, conforme
+    boas práticas de conformidade.
+  </p>
+
+  <h2>8. Contato e reclamações</h2>
+  <p>
+    Se tiver dúvidas ou reclamações sobre o tratamento dos seus dados, entre em contato com o
+    Encarregado de Dados:
+  </p>
+  <ul>
+    <li><strong>E-mail:</strong> <a href="mailto:dpo@inurseapp.com">dpo@inurseapp.com</a></li>
+    <li><strong>E-mail alternativo:</strong> <a href="mailto:contato@inurseapp.com">contato@inurseapp.com</a></li>
+  </ul>
+  <p>
+    Você também pode registrar reclamação junto à
+    <strong>Autoridade Nacional de Proteção de Dados (ANPD)</strong> em
+    <a href="https://www.gov.br/anpd" target="_blank" rel="noopener">www.gov.br/anpd</a>.
+  </p>
+
+  <p class="last-update">Última atualização: 7 de dezembro de 2026</p>
+</section>
+
+<!-- ═══ FOOTER ══════════════════════════════════════════ -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="logo">iNurseapp</div>
+        <p>Documentação clínica com IA para enfermeiros brasileiros.</p>
+        <div class="social-links">
+          <a href="#" class="social-link" aria-label="LinkedIn">💼</a>
+          <a href="#" class="social-link" aria-label="Instagram">📸</a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Produto</h4>
+        <ul>
+          <li><a href="index.html#features">Funcionalidades</a></li>
+          <li><a href="index.html#pricing">Preços</a></li>
+          <li><a href="#">Blog</a></li>
+          <li><a href="#">Changelog</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Empresa</h4>
+        <ul>
+          <li><a href="#">Sobre</a></li>
+          <li><a href="#">Carreiras</a></li>
+          <li><a href="#">Contato</a></li>
+          <li><a href="#">Imprensa</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Legal & LGPD</h4>
+        <ul>
+          <li><a href="privacidade.html">Política de Privacidade</a></li>
+          <li><a href="termos.html">Termos de Uso</a></li>
+          <li><a href="privacidade.html#dpo">Encarregado de Dados (DPO)</a></li>
+          <li><a href="mailto:dpo@inurseapp.com">dpo@inurseapp.com</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2026 iNurseapp. Todos os direitos reservados.</p>
+      <p>Jundiaí, São Paulo, Brasil</p>
+      <p>Encarregado de Dados (DPO): Eduardo Elias de Melo &middot; <a href="mailto:dpo@inurseapp.com">dpo@inurseapp.com</a></p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

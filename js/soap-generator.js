@@ -9,6 +9,81 @@ class SOAPGenerator {
         this.selectedNIC = [];
         this.selectedNOC = [];
         this.includedSystems = [];
+        this.compliance = null;
+        this.requiresValidation = false;
+        this.clinicallyValidated = false;
+    }
+
+    /**
+     * Extrai os campos de compliance da resposta do POST /notes/
+     * e renderiza o banner de disclaimer acima da nota SOAP.
+     * Também exibe o checkbox "Li e validei clinicamente".
+     */
+    renderCompliance(response) {
+        const { disclaimer, rodape_legal, ai_metadata, requer_validacao } = response || {};
+        this.compliance = { disclaimer, rodape_legal, ai_metadata, requer_validacao };
+
+        // Se o backend não informar, assume que a validação é obrigatória
+        this.requiresValidation = requer_validacao !== false;
+
+        const container = document.getElementById('soap-disclaimer');
+        if (container) {
+            container.innerHTML = '';
+            if (typeof renderDisclaimer === 'function') {
+                renderDisclaimer(container, this.compliance);
+            } else {
+                console.error('renderDisclaimer() não encontrada (js/ai-disclaimer.js)');
+            }
+        }
+
+        this.setupValidationCheckbox();
+    }
+
+    /**
+     * Configura o checkbox de validação clínica e o estado dos botões de exportação
+     */
+    setupValidationCheckbox() {
+        const box = document.getElementById('clinical-validation');
+        const checkbox = document.getElementById('clinical-validation-checkbox');
+        if (!box || !checkbox) return;
+
+        this.clinicallyValidated = false;
+        checkbox.checked = false;
+        box.style.display = this.requiresValidation ? 'block' : 'none';
+
+        if (!checkbox.dataset.bound) {
+            checkbox.addEventListener('change', () => {
+                this.clinicallyValidated = checkbox.checked;
+                this.updateExportButtons();
+            });
+            checkbox.dataset.bound = 'true';
+        }
+
+        this.updateExportButtons();
+    }
+
+    /**
+     * Habilita/desabilita exportação conforme a validação clínica
+     */
+    updateExportButtons() {
+        const blocked = this.requiresValidation && !this.clinicallyValidated;
+        ['btn-copy-clipboard', 'btn-download-txt', 'btn-download-pdf'].forEach(id => {
+            const btn = document.getElementById(id);
+            if (btn) btn.disabled = blocked;
+        });
+    }
+
+    /**
+     * Garante que a nota foi validada clinicamente antes de salvar/exportar
+     */
+    ensureValidated() {
+        if (this.requiresValidation && !this.clinicallyValidated) {
+            showToast('Confirme "Li e validei clinicamente" antes de salvar a nota', 'warning');
+            const box = document.getElementById('clinical-validation');
+            if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -17,78 +92,17 @@ class SOAPGenerator {
     displaySOAPResult(soapData) {
         this.currentSOAP = soapData;
 
-        // P3: Exibir transcrição original ANTES dos campos SOAP
-        this.displayTranscricaoOriginal(
-            soapData.transcription_used || soapData.transcricao_usada || null
-        );
-
+        // Disclaimer de IA + validação clínica
+        this.renderCompliance(soapData.compliance);
+        
         // Preencher campos SOAP editáveis
         this.fillSOAPFields(soapData.soap);
-
+        
         // Exibir sistemas não abordados
         this.displaySistemasNaoAbordados(soapData.sistemas_nao_abordados || []);
-
-        // Exibir diagnósticos CIPE® com Intervenções e Resultados
+        
+        // Exibir diagnósticos NANDA com NIC e NOC
         this.displayDiagnosticosNANDA(soapData.diagnosticos_nanda || []);
-    }
-
-    /**
-     * P3: Exibe seção "Transcrição Original" antes do SOAP
-     * Permite ao profissional conferir se a captura de voz funcionou
-     */
-    displayTranscricaoOriginal(transcricao) {
-        // Reutiliza container existente ou cria dinamicamente antes do SOAP
-        let container = document.getElementById('transcricao-original-section');
-
-        if (!transcricao) {
-            if (container) container.style.display = 'none';
-            return;
-        }
-
-        // Criar seção dinamicamente se não existir no HTML
-        if (!container) {
-            const soapSection = document.getElementById('soap-result') ||
-                                document.querySelector('.soap-fields') ||
-                                document.querySelector('.soap-section');
-            if (!soapSection) return;
-
-            container = document.createElement('div');
-            container.id = 'transcricao-original-section';
-            container.className = 'transcricao-original-section';
-            soapSection.parentNode.insertBefore(container, soapSection);
-        }
-
-        container.innerHTML = '';
-        container.style.display = 'block';
-
-        // Header
-        const header = document.createElement('div');
-        header.className = 'transcricao-header';
-
-        const title = this._criarElemento('h3', '📝 Transcrição Original', 'transcricao-title');
-        const subtitle = this._criarElemento('p',
-            'Verifique se a captura de voz reproduziu corretamente o atendimento antes de confiar na nota gerada.',
-            'transcricao-subtitle'
-        );
-
-        const btnCopiar = this._criarElemento('button', '📋 Copiar Transcrição', 'btn-copiar-transcricao');
-        btnCopiar.addEventListener('click', () => {
-            navigator.clipboard.writeText(transcricao).then(() => {
-                btnCopiar.textContent = '✓ Copiado!';
-                setTimeout(() => { btnCopiar.textContent = '📋 Copiar Transcrição'; }, 2000);
-            });
-        });
-
-        header.appendChild(title);
-        header.appendChild(subtitle);
-        header.appendChild(btnCopiar);
-        container.appendChild(header);
-
-        // Caixa de texto
-        const box = document.createElement('div');
-        box.className = 'transcricao-box';
-        box.textContent = transcricao; // textContent — seguro contra XSS
-        container.appendChild(box);
     }
 
     /**
@@ -102,236 +116,73 @@ class SOAPGenerator {
     }
 
     /**
-     * C5: Cria elemento DOM com textContent (seguro contra XSS)
-     */
-    _criarElemento(tag, texto, className) {
-        const el = document.createElement(tag);
-        if (texto) el.textContent = texto;
-        if (className) el.className = className;
-        return el;
-    }
-
-    /**
-     * C5: Exibe sistemas não abordados com criação segura de DOM
+     * Exibe sistemas não abordados
      */
     displaySistemasNaoAbordados(sistemas) {
         const container = document.getElementById('sistemas-nao-abordados');
-        container.innerHTML = '';
-
-        // Filtrar sugestões já dispensadas
-        const ativos = (sistemas || []).filter(s => !s.dispensada);
         
-        if (ativos.length === 0) {
-            const p = this._criarElemento('p', '✅ Todos os sistemas relevantes foram abordados na consulta.', 'text-center');
-            p.style.color = 'var(--text-medium)';
-            container.appendChild(p);
+        if (sistemas.length === 0) {
+            container.innerHTML = '<p class="text-center" style="color: var(--text-medium);">✅ Todos os sistemas relevantes foram abordados na consulta.</p>';
             return;
         }
 
-        ativos.forEach((sistema, index) => {
-            // Wrapper do card
-            const card = document.createElement('div');
-            card.className = 'sistema-item';
-            card.dataset.index = index;
-            card.dataset.categoria = sistema.categoria || sistema.sistema || '';
-
-            // Conteúdo — C5: textContent escapa HTML automaticamente
-            const content = document.createElement('div');
-            content.className = 'sistema-content';
-            content.appendChild(this._criarElemento('h4', sistema.sistema));
-            content.appendChild(this._criarElemento('p', sistema.sugestao));
-
-            // P4: exibir "Texto pronto" se disponível
-            if (sistema.texto_sugerido) {
-                const textoBox = document.createElement('div');
-                textoBox.className = 'texto-sugerido-preview';
-                textoBox.textContent = sistema.texto_sugerido;
-                content.appendChild(textoBox);
-            }
-            card.appendChild(content);
-
-            // Botões de ação
-            const actions = document.createElement('div');
-            actions.className = 'sistema-actions';
-
-            const btnGravar = this._criarElemento('button', '🎤 Gravar Complemento', 'btn-record-complement');
-            btnGravar.title = 'Gravar áudio complementar para este sistema';
-            btnGravar.addEventListener('click', () => this.iniciarComplemento(sistema.sistema, index, sistema.categoria));
-
-            const btnIncluir = this._criarElemento('button', '✍️ Incluir Texto', 'btn-incluir');
-            btnIncluir.title = 'Incluir texto sugerido na nota';
-            btnIncluir.addEventListener('click', () => this.incluirSistema(index));
-
-            const btnIgnorar = this._criarElemento('button', '❌ Ignorar', 'btn-ignorar');
-            btnIgnorar.title = 'Dispensar esta sugestão';
-            btnIgnorar.addEventListener('click', () => this.ignorarSistema(index, sistema.categoria || sistema.sistema));
-
-            // P4: botão "Copiar Texto Pronto" — só aparece se texto_sugerido disponível
-            if (sistema.texto_sugerido) {
-                const btnCopiar = this._criarElemento('button', '📋 Copiar Texto Pronto', 'btn-copiar-sugestao');
-                btnCopiar.title = 'Copiar texto sugerido para área de transferência';
-                btnCopiar.addEventListener('click', () => {
-                    navigator.clipboard.writeText(sistema.texto_sugerido).then(() => {
-                        btnCopiar.textContent = '✓ Copiado!';
-                        setTimeout(() => { btnCopiar.textContent = '📋 Copiar Texto Pronto'; }, 2000);
-                    });
-                });
-                actions.appendChild(btnCopiar);
-            }
-
-            actions.appendChild(btnGravar);
-            actions.appendChild(btnIncluir);
-            actions.appendChild(btnIgnorar);
-            card.appendChild(actions);
-
-            container.appendChild(card);
-        });
+        container.innerHTML = sistemas.map((sistema, index) => `
+            <div class="sistema-item" data-index="${index}">
+                <div class="sistema-content">
+                    <h4>${sistema.sistema}</h4>
+                    <p>${sistema.sugestao}</p>
+                </div>
+                <div class="sistema-actions">
+                    <button class="btn-incluir" onclick="soapGenerator.incluirSistema(${index})">
+                        Incluir
+                    </button>
+                    <button class="btn-ignorar" onclick="soapGenerator.ignorarSistema(${index})">
+                        Ignorar
+                    </button>
+                </div>
+            </div>
+        `).join('');
     }
 
     /**
-     * C3: Incluir texto na seção correta e persistir no banco via endpoint /complement
+     * Incluir sistema não abordado no texto SOAP
      */
-    async incluirSistema(index) {
-        const sistema = this.currentSOAP.sistemas_nao_abordados.filter(s => !s.dispensada)[index];
-        if (!sistema) return;
-
-        // C1: PIN do Vault
-        const vaultPin = await obterVaultPin();
-        if (!vaultPin) {
-            alert("PIN obrigatório para incluir texto na nota.");
-            return;
-        }
-
-        // Calcular seção destino (C2: reutiliza TARGET_SECTION_MAP do dashboard.js)
-        const targetSection = typeof getTargetSection === 'function'
-            ? getTargetSection(sistema.categoria || sistema.sistema)
-            : 'assessment';
-
-        const textoAdicional = `${sistema.sistema}: ${sistema.sugestao}`;
-
-        // Feedback imediato no DOM
-        const sectionFieldMap = {
-            'subjective': 'soap-subjective',
-            'objective':  'soap-objective',
-            'assessment': 'soap-assessment',
-            'plan':       'soap-plan',
-        };
-        const fieldId = sectionFieldMap[targetSection] || 'soap-assessment';
-        const field = document.getElementById(fieldId);
-        if (field) field.value = (field.value ? field.value + '\n\n' : '') + textoAdicional;
-
-        // Marcar visualmente enquanto persiste
+    incluirSistema(index) {
+        const sistema = this.currentSOAP.sistemas_nao_abordados[index];
+        
+        // Adicionar ao campo de Avaliação
+        const assessmentField = document.getElementById('soap-assessment');
+        const currentText = assessmentField.value;
+        const additionalText = `\n\n${sistema.sistema}: ${sistema.sugestao}`;
+        assessmentField.value = currentText + additionalText;
+        
+        // Marcar como incluído
+        this.includedSystems.push(index);
+        
+        // Remover da lista visualmente
         const element = document.querySelector(`.sistema-item[data-index="${index}"]`);
         if (element) {
             element.style.opacity = '0.5';
             element.style.pointerEvents = 'none';
-            const actionsEl = element.querySelector('.sistema-actions');
-            if (actionsEl) {
-                actionsEl.innerHTML = '';
-                const span = document.createElement('span');
-                span.style.color = 'var(--secondary-color)';
-                span.style.fontWeight = '600';
-                span.textContent = '⏳ Salvando...';
-                actionsEl.appendChild(span);
-            }
+            element.querySelector('.sistema-actions').innerHTML = '<span style="color: var(--secondary-color); font-weight: 600;">✓ Incluído</span>';
         }
-
-        // C3: Persistir no banco via endpoint de complemento
-        try {
-            const currentNoteId = window.appState?.currentNoteId;
-            if (currentNoteId) {
-                await apiRequest(
-                    `/notes/${currentNoteId}/complement`,
-                    'POST',
-                    {
-                        audio_id: null,
-                        tipo: 'texto',
-                        conteudo: textoAdicional,
-                        systems_to_address: [sistema.sistema],
-                        target_section: targetSection,
-                    },
-                    false,
-                    { 'X-Vault-Pin': vaultPin }
-                );
-            }
-            this.includedSystems.push(index);
-            if (element) {
-                element.style.pointerEvents = 'none';
-                const actionsEl = element.querySelector('.sistema-actions');
-                if (actionsEl) {
-                    actionsEl.innerHTML = '';
-                    const span = document.createElement('span');
-                    span.style.color = 'var(--secondary-color)';
-                    span.style.fontWeight = '600';
-                    span.textContent = '✓ Incluído';
-                    actionsEl.appendChild(span);
-                }
-            }
-            showToast('Sistema incluído na avaliação', 'success');
-        } catch (err) {
-            console.error('Erro ao persistir inclusão de sistema:', err);
-            showToast('Texto incluído localmente (erro ao salvar no servidor)', 'warning');
-            if (element) {
-                element.style.opacity = '0.5';
-                element.style.pointerEvents = 'none';
-            }
-        }
+        
+        showToast('Sistema incluído na avaliação', 'success');
     }
 
     /**
-     * C4: Ignorar sistema — persiste no banco via endpoint dismiss-suggestion
+     * Ignorar sistema
      */
-    async ignorarSistema(index, categoria) {
+    ignorarSistema(index) {
         const element = document.querySelector(`.sistema-item[data-index="${index}"]`);
-        
-        // Ocultar imediatamente para UX responsiva
-        if (element) element.style.display = 'none';
+        if (element) {
+            element.style.display = 'none';
+        }
         showToast('Sistema ignorado', 'info');
-
-        // C4: Persistir dispensa no banco (audit trail)
-        try {
-            const currentNoteId = window.appState?.currentNoteId;
-            if (currentNoteId && categoria) {
-                await apiRequest(
-                    `/notes/${currentNoteId}/dismiss-suggestion`,
-                    'POST',
-                    { categoria }
-                );
-            }
-        } catch (err) {
-            console.error('Erro ao persistir dispensa de sistema:', err);
-        }
     }
 
     /**
-     * Inicia gravação de complemento para um sistema específico
-     * @param {string} sistemaNome  - Nome exibível do sistema
-     * @param {number} index        - Índice no array de sistemas ativos
-     * @param {string} [categoria]  - Categoria normalizada para TARGET_SECTION_MAP
-     */
-    iniciarComplemento(sistemaNome, index, categoria) {
-        console.log(`🎤 Iniciando complemento para: ${sistemaNome}`);
-        
-        // Armazenar qual sistema está sendo complementado (inclui categoria para C2)
-        this.complementingSystem = {
-            nome: sistemaNome,
-            index: index,
-            categoria: categoria || sistemaNome
-        };
-        
-        // Mostrar modal de gravação de complemento
-        if (typeof showComplementRecordingModal === 'function') {
-            showComplementRecordingModal(sistemaNome);
-        } else {
-            showToast(`🎤 Grave um áudio complementando: ${sistemaNome}`, 'info');
-            window.dispatchEvent(new CustomEvent('startComplement', { 
-                detail: { sistema: sistemaNome, index: index, categoria }
-            }));
-        }
-    }
-
-    /**
-     * Exibe diagnósticos CIPE® com Intervenções e Resultados integrados
+     * Exibe diagnósticos NANDA com NIC e NOC integrados
      */
     displayDiagnosticosNANDA(diagnosticos) {
         const container = document.getElementById('diagnosticos-nanda');
@@ -378,7 +229,7 @@ class SOAPGenerator {
 
         return `
             <div class="interventions-section">
-                <h4 class="section-title">🩺 Intervenções de Enfermagem (CIPE®)</h4>
+                <h4 class="section-title">🩺 Intervenções de Enfermagem (NIC)</h4>
                 <div class="nic-list">
                     ${nicList.map((nic, nicIndex) => `
                         <div class="nic-item ${nic.selecionado ? 'selected' : ''}" 
@@ -392,7 +243,7 @@ class SOAPGenerator {
                                        data-nic-index="${nicIndex}">
                             </div>
                             <div class="item-content">
-                                <span class="item-codigo">${nic.codigo}</span>
+                                <span class="item-codigo">NIC ${nic.codigo}</span>
                                 <div class="item-text">${nic.intervencao}</div>
                             </div>
                         </div>
@@ -412,7 +263,7 @@ class SOAPGenerator {
 
         return `
             <div class="outcomes-section">
-                <h4 class="section-title">🎯 Resultados Esperados (CIPE®)</h4>
+                <h4 class="section-title">🎯 Resultados Esperados (NOC)</h4>
                 <div class="noc-list">
                     ${nocList.map((noc, nocIndex) => `
                         <div class="noc-item ${noc.selecionado ? 'selected' : ''}" 
@@ -426,7 +277,7 @@ class SOAPGenerator {
                                        data-noc-index="${nocIndex}">
                             </div>
                             <div class="item-content">
-                                <span class="item-codigo">${noc.codigo}</span>
+                                <span class="item-codigo">NOC ${noc.codigo}</span>
                                 <div class="item-text">${noc.resultado}</div>
                             </div>
                         </div>
@@ -515,11 +366,11 @@ class SOAPGenerator {
         finalText += '─────────────────────────────────────────────────\n';
         finalText += soap.plano + '\n\n';
 
-        // Diagnósticos CIPE® selecionados
+        // Diagnósticos NANDA selecionados
         const selectedDiagnostics = this.getSelectedDiagnostics();
         if (selectedDiagnostics.length > 0) {
             finalText += '═══════════════════════════════════════════════════\n';
-            finalText += '        DIAGNÓSTICOS DE ENFERMAGEM (CIPE®)        \n';
+            finalText += '        DIAGNÓSTICOS DE ENFERMAGEM (NANDA-I)       \n';
             finalText += '═══════════════════════════════════════════════════\n\n';
 
             selectedDiagnostics.forEach((diag, index) => {
@@ -534,7 +385,7 @@ class SOAPGenerator {
                 // NIC selecionadas
                 const selectedNIC = diag.nic.filter(n => n.selecionado);
                 if (selectedNIC.length > 0) {
-                    finalText += '\n   INTERVENÇÕES (CIPE®):\n';
+                    finalText += '\n   INTERVENÇÕES (NIC):\n';
                     selectedNIC.forEach(nic => {
                         finalText += `   • ${nic.codigo} - ${nic.intervencao}\n`;
                     });
@@ -543,7 +394,7 @@ class SOAPGenerator {
                 // NOC selecionados
                 const selectedNOC = diag.noc.filter(n => n.selecionado);
                 if (selectedNOC.length > 0) {
-                    finalText += '\n   RESULTADOS ESPERADOS (CIPE®):\n';
+                    finalText += '\n   RESULTADOS ESPERADOS (NOC):\n';
                     selectedNOC.forEach(noc => {
                         finalText += `   • ${noc.codigo} - ${noc.resultado}\n`;
                     });
@@ -580,6 +431,7 @@ class SOAPGenerator {
      * Copia nota para clipboard (formato e-SUS limpo)
      */
     copyToClipboard() {
+        if (!this.ensureValidated()) return;
         const finalNote = this.buildFinalNote();
         
         navigator.clipboard.writeText(finalNote).then(() => {
@@ -594,6 +446,7 @@ class SOAPGenerator {
      * Download TXT
      */
     downloadTXT() {
+        if (!this.ensureValidated()) return;
         const finalNote = this.buildFinalNote();
         const blob = new Blob([finalNote], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -612,6 +465,7 @@ class SOAPGenerator {
      * Download PDF (simples)
      */
     downloadPDF() {
+        if (!this.ensureValidated()) return;
         const finalNote = this.buildFinalNote();
         
         // Criar PDF simples usando window.print com estilo customizado
@@ -657,6 +511,14 @@ class SOAPGenerator {
         this.selectedNIC = [];
         this.selectedNOC = [];
         this.includedSystems = [];
+        this.compliance = null;
+        this.requiresValidation = false;
+        this.clinicallyValidated = false;
+
+        const disclaimer = document.getElementById('soap-disclaimer');
+        if (disclaimer) disclaimer.innerHTML = '';
+        const checkbox = document.getElementById('clinical-validation-checkbox');
+        if (checkbox) checkbox.checked = false;
     }
 }
 

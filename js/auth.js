@@ -1,4 +1,4 @@
-﻿// ========================================
+// ========================================
 // Authentication Functions - iNurseApp
 // ========================================
 
@@ -35,15 +35,47 @@ async function login(email, password) {
         
         // Save token and user data
         localStorage.setItem('access_token', data.access_token);
-        if (data.refresh_token) {
-            localStorage.setItem('refresh_token', data.refresh_token);
-        }
         localStorage.setItem('user', JSON.stringify(data.user));
         
         return { success: true, data };
     } catch (error) {
         return { success: false, error: error.message };
     }
+}
+
+// ========================================
+// Consentimento LGPD (pós-login)
+// ========================================
+
+// Pós-login: consulta GET /consent/status (via consentManager.init()) e, para cada
+// finalidade ainda não consentida, abre o modal do consent-manager.js.
+// Só redireciona depois que o usuário responder a todos os modais.
+// Recusar uma finalidade não bloqueia o acesso (as funções manuais seguem disponíveis).
+async function completeLogin(redirectUrl = 'dashboard.html') {
+    try {
+        if (typeof consentManager === 'undefined') {
+            throw new Error('consentManager não carregado (js/consent-manager.js)');
+        }
+
+        // init() captura os próprios erros; initialized só vira true se a consulta deu certo
+        await consentManager.init();
+        if (!consentManager.initialized) {
+            throw new Error('Não foi possível carregar o status de consentimento');
+        }
+
+        const pending = consentManager.purposes.filter(
+            p => !consentManager.consents[p.purpose]?.granted
+        );
+
+        for (const p of pending) {
+            await consentManager.checkConsent(p.purpose);
+        }
+    } catch (error) {
+        // Não bloqueia o acesso se a consulta falhar; o usuário ainda pode
+        // revisar os consentimentos em "Privacidade e Consentimento" no dashboard.
+        console.error('Falha na verificação de consentimento:', error);
+    }
+    window.location.href = redirectUrl;
 }
 
 // Register function
@@ -72,7 +104,7 @@ async function register(userData) {
 // Get current user profile
 async function getCurrentUser() {
     try {
-        const response = await API.get('/auth/me');
+        const response = await API.get('/users/me');
         
         if (!response.ok) {
             throw new Error('Erro ao buscar perfil');
@@ -92,7 +124,7 @@ async function getCurrentUser() {
 // Update user profile
 async function updateProfile(userData) {
     try {
-        const response = await API.put('/auth/me', userData);
+        const response = await API.put('/users/me', userData);
         
         if (!response.ok) {
             throw new Error('Erro ao atualizar perfil');
@@ -130,23 +162,6 @@ async function changePassword(currentPassword, newPassword) {
 // Logout function
 function logout() {
     localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
     localStorage.removeItem('user');
-    sessionStorage.removeItem('vault_pin');
     window.location.href = 'login.html';
-}
-
-// Password strength indicator (0-4)
-// Critérios alinhados com o backend (app/schemas/user.py):
-//   1 — mínimo 8 caracteres
-//   2 — + letra maiúscula
-//   3 — + letra minúscula
-//   4 — + número
-function getPasswordStrength(password) {
-    let score = 0;
-    if (password.length >= 8) score++;
-    if (/[A-Z]/.test(password)) score++;
-    if (/[a-z]/.test(password)) score++;
-    if (/[0-9]/.test(password)) score++;
-    return score;
 }

@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - iNurseApp</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏥</text></svg>">
     <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/consent.css">
 </head>
 <body>
     <!-- Header -->
@@ -16,6 +16,7 @@
             </div>
             <div class="user-info">
                 <span id="user-name">Carregando...</span>
+                <a href="#" id="privacy-consent-link" class="btn-secondary">🔒 Privacidade e Consentimento</a>
                 <button id="logout-btn" class="btn-secondary">Sair</button>
             </div>
         </div>
@@ -106,13 +107,6 @@
                                     <button id="btn-upload" class="btn-primary">Enviar para Transcrição</button>
                                 </div>
                             </div>
-
-                            <!-- Botão de emergência (caso o preview não apareça) -->
-                            <div style="margin-top: 20px; text-align: center;">
-                                <button id="btn-skip-to-patient" class="btn-secondary" style="display: none;">
-                                    ⚠️ Pular para Dados do Paciente (Emergência)
-                                </button>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -157,16 +151,17 @@
                             </div>
                         </div>
 
-                        <button id="btn-generate-soap" class="btn-primary" disabled>Gerar Nota SOAP</button>
-                        <p id="soap-hint" style="margin-top: 10px; color: #666; font-size: 0.9em; text-align: center;">
-                            ⚠️ Você precisa gravar e enviar um áudio primeiro
-                        </p>
+                        <button id="btn-generate-soap" class="btn-primary">Gerar Nota SOAP</button>
                     </div>
                 </div>
 
                 <!-- Step 4: Nota SOAP Gerada -->
                 <div id="step-soap" class="step">
                     <div class="soap-result">
+
+                        <!-- Disclaimer de IA: transcrição e nota SOAP -->
+                        <div id="transcription-disclaimer"></div>
+                        <div id="soap-disclaimer"></div>
                         
                         <!-- SOAP Sections -->
                         <div class="card">
@@ -202,9 +197,9 @@
                             </div>
                         </div>
 
-                        <!-- Diagnósticos CIPE® -->
+                        <!-- Diagnósticos NANDA -->
                         <div class="card">
-                            <h2>📋 Diagnósticos de Enfermagem (CIPE®)</h2>
+                            <h2>📋 Diagnósticos de Enfermagem (NANDA-I)</h2>
                             <div id="diagnosticos-nanda" class="diagnosticos-list">
                                 <!-- Preenchido dinamicamente -->
                             </div>
@@ -213,6 +208,15 @@
                         <!-- Ações de Exportação -->
                         <div class="card export-actions">
                             <h2>💾 Exportar Nota</h2>
+
+                            <!-- Validação clínica obrigatória antes de salvar/exportar -->
+                            <div id="clinical-validation" class="clinical-validation" style="display: none;">
+                                <label for="clinical-validation-checkbox">
+                                    <input type="checkbox" id="clinical-validation-checkbox">
+                                    <span>Li e validei clinicamente</span>
+                                </label>
+                            </div>
+
                             <div class="export-buttons">
                                 <button id="btn-copy-clipboard" class="btn-export">
                                     📋 Copiar para e-SUS
@@ -224,21 +228,6 @@
                                     📑 Download PDF
                                 </button>
                             </div>
-                        </div>
-
-                        <!-- Ações Finais -->
-                        <div class="card" style="text-align: center; margin-top: 20px;">
-                            <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
-                                <button id="btn-finalize-note" class="btn-primary" style="font-size: 1.1em; padding: 15px 30px;" disabled>
-                                    ✅ Finalizar e Ver Histórico
-                                </button>
-                                <button id="btn-new-note" class="btn-secondary" style="font-size: 1.1em; padding: 15px 30px;">
-                                    📝 Nova Nota
-                                </button>
-                            </div>
-                            <p id="finalize-hint" style="margin-top: 10px; color: #666; font-size: 0.9em;">
-                                Suas edições serão salvas ao finalizar
-                            </p>
                         </div>
 
                         <!-- Botão Nova Nota -->
@@ -263,71 +252,39 @@
         </div>
     </main>
 
-    <!-- Toast Notifications -->
-    <div id="toast-container" class="toast-container"></div>
+    <!-- Rodapé: Legal & LGPD -->
+    <footer class="dashboard-footer">
+        <div class="footer-col">
+            <h4>Legal & LGPD</h4>
+            <ul>
+                <li><a href="privacidade.html">Política de Privacidade</a></li>
+                <li><a href="termos.html">Termos de Uso</a></li>
+                <li><a href="privacidade.html#dpo">Encarregado de Dados (DPO)</a></li>
+                <li><a href="mailto:dpo@inurseapp.com">dpo@inurseapp.com</a></li>
+            </ul>
+        </div>
+        <p class="footer-dpo">Encarregado de Dados (DPO): Eduardo Elias de Melo · <a href="mailto:dpo@inurseapp.com">dpo@inurseapp.com</a></p>
+    </footer>
 
-    <!-- Modal de Gravação de Complemento -->
-    <div id="complement-modal" class="modal" style="display: none;">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2>🎤 Gravar Complemento</h2>
-                <button class="modal-close" onclick="closeComplementModal()">✕</button>
-            </div>
-            
-            <div class="modal-body">
-                <div class="complement-info">
-                    <p><strong>Sistema:</strong> <span id="complement-system-name"></span></p>
-                    <p class="hint">Grave um áudio falando APENAS sobre este sistema.</p>
-                    <p class="hint economy-badge">💰 Economia de ~75% de tokens!</p>
-                </div>
-                
-                <div class="recording-controls">
-                    <canvas id="complement-visualizer" width="400" height="100"></canvas>
-                    
-                    <div class="button-group">
-                        <button id="btn-complement-record" class="btn-primary">
-                            🎤 Gravar
-                        </button>
-                        <button id="btn-complement-stop" class="btn-danger" style="display: none;">
-                            ⏹️ Parar
-                        </button>
-                    </div>
-                    
-                    <div id="complement-duration" class="duration-display" style="display: none;">
-                        ⏱️ <span id="complement-timer">00:00</span>
-                    </div>
-                </div>
-                
-                <div id="complement-preview" style="display: none;">
-                    <h3>Pré-visualização</h3>
-                    <audio id="complement-audio-player" controls></audio>
-                    
-                    <div class="button-group">
-                        <button id="btn-complement-rerecord" class="btn-secondary">
-                            🔄 Regravar
-                        </button>
-                        <button id="btn-complement-send" class="btn-primary">
-                            📤 Enviar Complemento
-                        </button>
-                    </div>
-                    
-                    <div class="processing-status" id="complement-processing" style="display: none;">
-                        <div class="spinner"></div>
-                        <p>⏳ Processando complemento...</p>
-                        <p class="economy-info">Economia estimada: <strong>~2500 tokens</strong></p>
-                    </div>
-                </div>
+    <!-- Privacidade e Consentimento (revisão das escolhas LGPD) -->
+    <div id="privacy-overlay" class="consent-overlay" style="display: none;">
+        <div class="consent-modal" role="dialog" aria-modal="true" aria-label="Privacidade e Consentimento">
+            <div id="privacy-settings"></div>
+            <div class="consent-actions">
+                <button id="privacy-close" class="consent-btn">Fechar</button>
             </div>
         </div>
     </div>
 
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+
     <!-- Scripts -->
-    <!-- Configuração de Ambiente (DEVE vir primeiro) -->
-    <script src="js/config.js?v=20260430"></script>
-    <script src="js/api.js?v=20260430"></script>
-    <script src="js/auth.js?v=20260430"></script>
-    <script src="js/audio-recorder.js?v=20260430"></script>
-    <script src="js/soap-generator.js?v=20260430"></script>
-    <script src="js/dashboard.js?v=20260430"></script>
+    <script src="js/api.js"></script>
+    <script src="js/audio-recorder.js"></script>
+    <script src="js/ai-disclaimer.js"></script>
+    <script src="js/consent-manager.js"></script>
+    <script src="js/soap-generator.js"></script>
+    <script src="js/dashboard.js"></script>
 </body>
 </html>

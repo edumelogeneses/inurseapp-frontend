@@ -1,0 +1,583 @@
+/**
+ * Consent UI Styles — iNurseApp
+ * Estilos para modal e tela de gerenciamento de consentimento LGPD
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+
+/* ── Modal Overlay ──────────────────────────────────────────── */
+
+.consent-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 1rem;
+    animation: consent-fade-in 0.2s ease;
+}
+
+@keyframes consent-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+.consent-modal {
+    background: #fff;
+    border-radius: 16px;
+    max-width: 520px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+    animation: consent-slide-up 0.3s ease;
+}
+
+@keyframes consent-slide-up {
+    from { transform: translateY(20px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+}
+
+.consent-header {
+    background: linear-gradient(135deg, #0f766e, #0d9488);
+    color: #fff;
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.consent-icon {
+    font-size: 1.5rem;
+}
+
+.consent-header h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.consent-body {
+    padding: 1.5rem 2rem;
+}
+
+.consent-body h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+    color: #1e293b;
+}
+
+.consent-description {
+    color: #475569;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    margin: 0 0 1.25rem;
+}
+
+.consent-details {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.consent-detail-row {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.4rem 0;
+    font-size: 0.875rem;
+    color: #334155;
+}
+
+.consent-detail-row + .consent-detail-row {
+    border-top: 1px solid #e2e8f0;
+}
+
+.consent-label {
+    font-weight: 600;
+    color: #0f766e;
+    min-width: 110px;
+    flex-shrink: 0;
+}
+
+.consent-notice {
+    background: #fefce8;
+    border: 1px solid #fde68a;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+}
+
+.consent-notice p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #92400e;
+    line-height: 1.5;
+}
+
+/* ── Modal Actions ──────────────────────────────────────────── */
+
+.consent-actions {
+    display: flex;
+    gap: 0.75rem;
+    padding: 1rem 2rem 1.5rem;
+    justify-content: flex-end;
+}
+
+.consent-btn {
+    padding: 0.65rem 1.5rem;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s ease;
+}
+
+.consent-btn-deny {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.consent-btn-deny:hover {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.consent-btn-grant {
+    background: #0f766e;
+    color: #fff;
+}
+
+.consent-btn-grant:hover {
+    background: #0d9488;
+}
+
+/* ── Settings Page ──────────────────────────────────────────── */
+
+.consent-settings {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+
+.consent-settings h2 {
+    font-size: 1.5rem;
+    color: #1e293b;
+    margin: 0 0 0.5rem;
+}
+
+.consent-settings-intro {
+    color: #64748b;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    margin: 0 0 1.5rem;
+}
+
+.consent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+/* ── Toggle Card ────────────────────────────────────────────── */
+
+.consent-toggle-card {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    transition: border-color 0.15s;
+}
+
+.consent-toggle-card:hover {
+    border-color: #94a3b8;
+}
+
+.consent-toggle-info h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1rem;
+    color: #1e293b;
+}
+
+.consent-toggle-info p {
+    margin: 0 0 0.5rem;
+    font-size: 0.85rem;
+    color: #64748b;
+    line-height: 1.5;
+}
+
+.consent-toggle-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    font-size: 0.75rem;
+    color: #94a3b8;
+}
+
+/* ── Toggle Switch ──────────────────────────────────────────── */
+
+.consent-toggle {
+    position: relative;
+    display: inline-block;
+    width: 48px;
+    height: 26px;
+    flex-shrink: 0;
+    margin-top: 0.25rem;
+}
+
+.consent-toggle-input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.consent-toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background: #cbd5e1;
+    border-radius: 26px;
+    transition: background 0.2s;
+}
+
+.consent-toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    left: 3px;
+    bottom: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.consent-toggle-input:checked + .consent-toggle-slider {
+    background: #0f766e;
+}
+
+.consent-toggle-input:checked + .consent-toggle-slider::before {
+    transform: translateX(22px);
+}
+
+.consent-toggle-input:focus-visible + .consent-toggle-slider {
+    outline: 2px solid #0d9488;
+    outline-offset: 2px;
+}
+
+/* ── Footer ─────────────────────────────────────────────────── */
+
+.consent-footer {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid #e2e8f0;
+    text-align: center;
+}
+
+.consent-footer p {
+    margin: 0.25rem 0;
+    font-size: 0.8rem;
+    color: #94a3b8;
+}
+
+.consent-footer a {
+    color: #0f766e;
+    text-decoration: none;
+}
+
+.consent-footer a:hover {
+    text-decoration: underline;
+}
+
+/* ── Toast ──────────────────────────────────────────────────── */
+
+.consent-toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    z-index: 10000;
+    animation: consent-toast-in 0.3s ease, consent-toast-out 0.3s ease 2.7s;
+    pointer-events: none;
+}
+
+.consent-toast-success {
+    background: #0f766e;
+    color: #fff;
+}
+
+.consent-toast-error {
+    background: #dc2626;
+    color: #fff;
+}
+
+@keyframes consent-toast-in {
+    from { transform: translateX(-50%) translateY(10px); opacity: 0; }
+    to   { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
+
+@keyframes consent-toast-out {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+}
+
+/* ── Responsive ─────────────────────────────────────────────── */
+
+@media (max-width: 540px) {
+    .consent-modal {
+        border-radius: 12px;
+    }
+
+    .consent-header,
+    .consent-body,
+    .consent-actions {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+
+    .consent-actions {
+        flex-direction: column-reverse;
+    }
+
+    .consent-btn {
+        width: 100%;
+        text-align: center;
+    }
+
+    .consent-detail-row {
+        flex-direction: column;
+        gap: 0.15rem;
+    }
+
+    .consent-label {
+        min-width: unset;
+    }
+}
+
+/* ── Formulário de cadastro do perfil LGPD ──────────────────── */
+/* Paleta e tipografia do site (privacidade.html / termos.html). As variáveis ficam
+   escopadas no modal porque dashboard.css e style.css não as definem. */
+
+.perfil-modal {
+    --navy: #1B2B6B;
+    --blue: #2563EB;
+    --teal: #00C9A7;
+    --dark: #1E293B;
+    --gray: #64748B;
+    --light: #F8FAFC;
+    --perfil-danger: #dc2626;
+
+    max-width: 560px;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--dark);
+}
+
+.perfil-modal .consent-header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+}
+
+.perfil-modal .consent-header h2 {
+    font-weight: 700;
+}
+
+.perfil-modal .consent-description {
+    color: var(--gray);
+    margin-bottom: 0.4rem;
+}
+
+.perfil-hint {
+    margin: 0 0 1.25rem;
+    font-size: 0.78rem;
+    color: var(--gray);
+}
+
+.perfil-modal form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+}
+
+.perfil-body {
+    overflow-y: auto;
+}
+
+.perfil-field {
+    margin-bottom: 1rem;
+    flex: 1;
+}
+
+.perfil-row {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.perfil-field-uf {
+    flex: 0 0 110px;
+}
+
+.perfil-field label {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--dark);
+}
+
+.perfil-field input[type="text"],
+.perfil-field select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    background: #fff;
+    color: var(--dark);
+}
+
+.perfil-field input:focus,
+.perfil-field select:focus {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+    border-color: var(--blue);
+}
+
+.perfil-check {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+}
+
+.perfil-check label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--dark);
+    cursor: pointer;
+}
+
+.perfil-check input[type="checkbox"] {
+    margin-top: 0.2rem;
+    accent-color: var(--blue);
+}
+
+.perfil-check a {
+    color: var(--blue);
+    text-decoration: underline;
+}
+
+/* Estado de erro: campo e checkbox destacados */
+.perfil-field.has-error input,
+.perfil-field.has-error select {
+    border-color: var(--perfil-danger);
+    background: #fef2f2;
+}
+
+.perfil-check.has-error {
+    border-color: var(--perfil-danger);
+    background: #fef2f2;
+}
+
+.perfil-error {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--perfil-danger);
+}
+
+.perfil-error:empty {
+    display: none;
+}
+
+.perfil-error-banner {
+    margin-bottom: 1rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.perfil-modal .consent-actions {
+    border-top: 1px solid #e2e8f0;
+    background: var(--light);
+}
+
+.perfil-modal .consent-btn {
+    font-family: inherit;
+}
+
+.perfil-modal .consent-btn-deny {
+    background: #fff;
+    color: var(--gray);
+    border: 1px solid #cbd5e1;
+}
+
+.perfil-modal .consent-btn-deny:hover {
+    background: #f1f5f9;
+    color: var(--dark);
+}
+
+.perfil-modal .consent-btn-grant {
+    background: var(--blue);
+    color: #fff;
+}
+
+.perfil-modal .consent-btn-grant:hover {
+    background: var(--navy);
+}
+
+.perfil-modal .consent-btn:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+}
+
+.consent-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* O dashboard estiliza todo .consent-btn do #privacy-overlay como secundário;
+   o botão de retomar cadastro deve continuar em destaque. */
+#privacy-overlay #perfil-complete-btn {
+    background: #2563EB;
+    color: #fff;
+}
+
+#privacy-overlay #perfil-complete-btn:hover {
+    background: #1B2B6B;
+}
+
+@media (max-width: 540px) {
+    .perfil-row {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .perfil-field-uf {
+        flex: 1;
+    }
+}

@@ -22,17 +22,13 @@ class AudioRecorder {
 
     async initialize() {
         try {
-            // Processamento agressivo do browser estava cortando voz
-            // clínica quando paciente/enfermeiro falavam em volume normal
-            // de consulta. Whisper funciona melhor com áudio bruto de
-            // alta qualidade. 128 kbps é padrão para voz profissional.
-            this.stream = await navigator.mediaDevices.getUserMedia({
+            // Solicitar permissão de microfone
+            this.stream = await navigator.mediaDevices.getUserMedia({ 
                 audio: {
-                    echoCancellation: false,
-                    noiseSuppression: false,
-                    autoGainControl: false,
-                    sampleRate: 44100,
-                },
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true
+                } 
             });
 
             // Configurar AudioContext para visualização
@@ -44,10 +40,7 @@ class AudioRecorder {
 
             // Configurar MediaRecorder
             const mimeType = this.getSupportedMimeType();
-            this.mediaRecorder = new MediaRecorder(this.stream, {
-                mimeType,
-                audioBitsPerSecond: 128000,
-            });
+            this.mediaRecorder = new MediaRecorder(this.stream, { mimeType });
 
             this.mediaRecorder.addEventListener('dataavailable', (event) => {
                 if (event.data.size > 0) {
@@ -92,7 +85,7 @@ class AudioRecorder {
         this.audioBlob = null;
         this.startTime = Date.now();
         this.pausedDuration = 0;
-        this.mediaRecorder.start(1000); // timeslice 1s — chunks periódicos evitam perda total se a aba for fechada
+        this.mediaRecorder.start();
         this.startTimer();
         this.startVisualization();
     }
@@ -224,8 +217,31 @@ class AudioRecorder {
         }
     }
 
+    /**
+     * Extrai os campos de compliance da resposta do POST /audios/{id}/transcribe
+     * e renderiza o banner de disclaimer acima da transcrição.
+     */
+    renderTranscriptionDisclaimer(response) {
+        const { disclaimer, rodape_legal, ai_metadata, requer_validacao } = response || {};
+        const container = document.getElementById('transcription-disclaimer');
+        if (!container) return;
+
+        container.innerHTML = '';
+        if (typeof renderDisclaimer === 'function') {
+            renderDisclaimer(container, { disclaimer, rodape_legal, ai_metadata, requer_validacao });
+        } else {
+            console.error('renderDisclaimer() não encontrada (js/ai-disclaimer.js)');
+        }
+    }
+
+    clearTranscriptionDisclaimer() {
+        const container = document.getElementById('transcription-disclaimer');
+        if (container) container.innerHTML = '';
+    }
+
     reset() {
         this.stop();
+        this.clearTranscriptionDisclaimer();
         this.audioChunks = [];
         this.audioBlob = null;
         this.startTime = null;
