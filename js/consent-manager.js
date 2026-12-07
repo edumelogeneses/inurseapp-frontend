@@ -25,13 +25,17 @@ class ConsentManager {
         this.consents = {};
         this.purposes = [];
         this.initialized = false;
+        this._perfilLgpdPendente = false; // ← NOVO: flag para 409
     }
 
     /**
      * Inicializa o manager carregando o estado atual dos consentimentos.
+     * Retorna true se inicializou com sucesso, false caso contrário.
      */
     async init() {
         try {
+            this._perfilLgpdPendente = false;
+
             const [purposesRes, statusRes] = await Promise.all([
                 this._fetch('/consent/purposes'),
                 this._fetch('/consent/status'),
@@ -43,9 +47,24 @@ class ConsentManager {
                 this.consents[c.purpose] = c;
             }
             this.initialized = true;
+            return true;
         } catch (err) {
+            // ── NOVO: tratar 409 usuario_sem_perfil_lgpd ──
+            if (err._status === 409 && err._code === 'usuario_sem_perfil_lgpd') {
+                this._perfilLgpdPendente = true;
+                console.warn('[ConsentManager] Perfil LGPD pendente:', err.message);
+                return false;
+            }
             console.error('[ConsentManager] Erro ao inicializar:', err);
+            return false;
         }
+    }
+
+    /**
+     * Verifica se o perfil LGPD está pendente (409).
+     */
+    get perfilPendente() {
+        return this._perfilLgpdPendente;
     }
 
     /**
@@ -56,7 +75,10 @@ class ConsentManager {
      * @returns {Promise<boolean>} true se consentido
      */
     async checkConsent(purpose) {
-        if (!this.initialized) await this.init();
+        if (!this.initialized) {
+            const ok = await this.init();
+            if (!ok) return false;
+        }
 
         const consent = this.consents[purpose];
         if (consent?.granted) return true;
@@ -196,6 +218,23 @@ class ConsentManager {
         const container = document.getElementById(containerId);
         if (!container) return;
 
+        // ── NOVO: se perfil LGPD pendente, mostrar aviso ──
+        if (this._perfilLgpdPendente) {
+            container.innerHTML = `
+                <div class="consent-settings">
+                    <h2>Privacidade e Consentimentos</h2>
+                    <div class="consent-notice" style="border-color: var(--warning, #f59e0b); background: #fef3c7;">
+                        <p><strong>⚠️ Perfil de privacidade em configuração</strong></p>
+                        <p>Seu perfil LGPD está sendo provisionado automaticamente.
+                        Faça logout e login novamente para ativar seus controles de consentimento.</p>
+                        <p>Se o problema persistir, entre em contato com o DPO:
+                        <a href="mailto:dpo@inurseapp.com">dpo@inurseapp.com</a></p>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
         container.innerHTML = `
             <div class="consent-settings">
                 <h2>Privacidade e Consentimentos</h2>
@@ -212,8 +251,8 @@ class ConsentManager {
                 <div class="consent-footer">
                     <p>DPO: <a href="mailto:dpo@inurseapp.com">dpo@inurseapp.com</a></p>
                     <p>
-                        <a href="/privacidade">Política de Privacidade completa</a> ·
-                        <a href="/termos">Termos de Uso</a>
+                        <a href="/privacidade.html">Política de Privacidade completa</a> ·
+                        <a href="/termos.html">Termos de Uso</a>
                     </p>
                 </div>
             </div>
@@ -241,7 +280,7 @@ class ConsentManager {
         });
     }
 
-    // ── Helpers privados ─────────────────────────────────────────
+    // ── Helpers privados ─────────────────────────────────
 
     _renderConsentToggle(purpose) {
         const consent = this.consents[purpose.purpose];
@@ -269,6 +308,11 @@ class ConsentManager {
     }
 
     _showToast(message, type = 'success') {
+        // Usar showToast global se disponível (dashboard.js)
+        if (typeof showToast === 'function') {
+            showToast(message, type);
+            return;
+        }
         const toast = document.createElement('div');
         toast.className = `consent-toast consent-toast-${type}`;
         toast.textContent = message;
@@ -289,7 +333,13 @@ class ConsentManager {
 
         if (!response.ok) {
             const error = await response.json().catch(() => ({}));
-            throw new Error(error.detail?.message || `HTTP ${response.status}`);
+            // ── NOVO: propagar status e code para o caller ──
+            const err = new Error(
+                error.detail?.message || error.detail || `HTTP ${response.status}`
+            );
+            err._status = response.status;
+            err._code = error.detail?.code || null;
+            throw err;
         }
 
         return response.json();

@@ -202,12 +202,53 @@ async function openPrivacyConsent(event) {
     consentManager.initialized = false;
     await consentManager.showConsentSettings('privacy-settings');
 
-    if (!consentManager.initialized) {
+    // Perfil LGPD pendente (409): o overlay abre com o aviso amarelo do consentManager
+    // e o toast reforça a mensagem
+    if (consentManager.perfilPendente) {
+        showToast(PERFIL_LGPD_PENDENTE_MSG, 'warning');
+    } else if (!consentManager.initialized) {
         showToast('Erro ao carregar seus consentimentos', 'error');
         return;
     }
 
     document.getElementById('privacy-overlay').style.display = 'flex';
+}
+
+const PERFIL_LGPD_PENDENTE_MSG =
+    'Seu perfil de privacidade está sendo configurado. Faça logout e login novamente.';
+
+/**
+ * Gate de consentimento LGPD antes de enviar dados à IA.
+ * checkConsent() abre o modal se ainda não houver consentimento.
+ * Retorna true apenas se TODAS as finalidades foram consentidas.
+ */
+async function ensureAIConsents() {
+    if (typeof consentManager === 'undefined') {
+        console.error('consentManager não carregado (js/consent-manager.js)');
+        showToast('Não foi possível verificar seus consentimentos. Tente novamente.', 'error');
+        return false;
+    }
+
+    const gates = [
+        ['transcricao_ia', 'Consentimento para transcrição por IA é necessário para gerar a nota SOAP.'],
+        ['estruturacao_soap', 'Consentimento para estruturação SOAP é necessário.']
+    ];
+
+    for (const [purpose, mensagemNegado] of gates) {
+        if (await consentManager.checkConsent(purpose)) continue;
+
+        // Distinguir "usuário negou" de "não foi possível verificar"
+        if (consentManager.perfilPendente) {
+            showToast(PERFIL_LGPD_PENDENTE_MSG, 'warning');
+        } else if (!consentManager.initialized) {
+            showToast('Não foi possível verificar seus consentimentos. Tente novamente.', 'error');
+        } else {
+            showToast(mensagemNegado, 'warning');
+        }
+        return false;
+    }
+
+    return true;
 }
 
 function closePrivacyConsent() {
@@ -379,6 +420,11 @@ async function handleGenerateSOAP() {
 
         if (!patientName) {
             showToast('Por favor, informe o nome do paciente', 'warning');
+            return;
+        }
+
+        // Consentimento LGPD (transcrição e estruturação SOAP por IA) antes de prosseguir
+        if (!(await ensureAIConsents())) {
             return;
         }
 
