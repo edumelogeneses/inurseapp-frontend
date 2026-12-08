@@ -10,8 +10,9 @@ const appState = {
     selectedSpecialty: null,
     audioRecorder: null,
     uploadedAudioId: null,
-    // id do áudio cuja transcrição já está pronta no servidor (estado entre cliques/retries:
-    // se igual ao uploadedAudioId, o handleGenerateSOAP pula o POST /transcribe)
+    // id do áudio cuja transcrição já está pronta no servidor. Gravado pelo passo 2
+    // (handleAudioUpload → ensureTranscribed); o "Gerar Nota SOAP" exige que seja igual
+    // ao uploadedAudioId e NUNCA transcreve.
     transcribedAudioId: null,
     transcriptionPollMs: 2000,
     currentNoteId: null,
@@ -232,17 +233,18 @@ const PERFIL_LGPD_PENDENTE_MSG =
  * checkConsent() abre o modal se ainda não houver consentimento.
  * Retorna true apenas se TODAS as finalidades foram consentidas.
  */
-async function ensureAIConsents() {
+async function ensureAIConsents(purposes = ['transcricao_ia', 'estruturacao_soap']) {
     if (typeof consentManager === 'undefined') {
         console.error('consentManager não carregado (js/consent-manager.js)');
         showToast('Não foi possível verificar seus consentimentos. Tente novamente.', 'error');
         return false;
     }
 
-    const gates = [
-        ['transcricao_ia', 'Consentimento para transcrição por IA é necessário para gerar a nota SOAP.'],
-        ['estruturacao_soap', 'Consentimento para estruturação SOAP é necessário.']
-    ];
+    const mensagens = {
+        transcricao_ia: 'Consentimento para transcrição por IA é necessário para transcrever o áudio.',
+        estruturacao_soap: 'Consentimento para estruturação SOAP é necessário.'
+    };
+    const gates = purposes.map((purpose) => [purpose, mensagens[purpose]]);
 
     for (const [purpose, mensagemNegado] of gates) {
         if (await consentManager.checkConsent(purpose)) continue;
@@ -335,6 +337,9 @@ function handleRecordStop() {
 
 function handleRerecord() {
     appState.audioRecorder.reset();
+    // Nova gravação = novo áudio: o upload/transcrição anteriores não valem mais
+    appState.uploadedAudioId = null;
+    appState.transcribedAudioId = null;
     document.getElementById('audio-preview').style.display = 'none';
     updateRecordingUI('idle');
 }
@@ -389,32 +394,64 @@ function updateRecordingUI(state) {
 }
 
 /**
- * Upload do áudio
+ * Passo 2: envia o áudio e TRANSCREVE (única transcrição do fluxo).
+ *
+ * Idempotente por etapa: se o upload já aconteceu para esta gravação
+ * (appState.uploadedAudioId), um novo clique NÃO reenvia o áudio; e se a transcrição
+ * já está pronta, também não repete o POST /transcribe. Assim, uma falha na
+ * transcrição pode ser repetida clicando de novo no mesmo botão.
+ * O "Gerar Nota SOAP" (passo 3) só usa a transcrição que fica pronta aqui.
  */
 async function handleAudioUpload() {
+    const btnUpload = document.getElementById('btn-upload');
+    const labelOriginal = btnUpload.textContent;
+    let iniciou = false;
+
     try {
         const audioBlob = appState.audioRecorder.getAudioBlob();
         if (!audioBlob) {
             throw new Error('Nenhum áudio gravado');
         }
 
-        showToast('Enviando áudio...', 'info');
+        // Consentimento LGPD para transcrição por IA (o Gerar pede o de estruturação SOAP)
+        if (!(await ensureAIConsents(['transcricao_ia']))) {
+            return;
+        }
 
-        const formData = new FormData();
-        formData.append('file', audioBlob, 'audio.webm');
-        formData.append('environment', appState.selectedEnvironment);
-        formData.append('specialty', appState.selectedSpecialty);
+        btnUpload.disabled = true;
+        iniciou = true;
 
-        const response = await apiRequest('/audios/upload', 'POST', formData, true);
-        appState.uploadedAudioId = response.id;
+        // 1) Upload (pulado se esta gravação já foi enviada)
+        if (!appState.uploadedAudioId) {
+            btnUpload.textContent = 'Enviando...';
+            showToast('Enviando áudio...', 'info');
 
-        showToast('✅ Áudio enviado com sucesso!', 'success');
-        
+            const formData = new FormData();
+            formData.append('file', audioBlob, 'audio.webm');
+            formData.append('environment', appState.selectedEnvironment);
+            formData.append('specialty', appState.selectedSpecialty);
+
+            const response = await apiRequest('/audios/upload', 'POST', formData, true);
+            appState.uploadedAudioId = response.id;
+            showToast('✅ Áudio enviado com sucesso!', 'success');
+        }
+
+        // 2) Transcrição (pulada se já pronta; "already transcribed" conta como sucesso)
+        btnUpload.textContent = 'Transcrevendo...';
+        showToast('Transcrevendo áudio...', 'info');
+        await ensureTranscribed(appState.uploadedAudioId);
+        showToast('✅ Áudio transcrito!', 'success');
+
         // Ir para próximo passo
         goToStep('patient');
     } catch (error) {
-        console.error('Erro ao enviar áudio:', error);
-        showToast('Erro ao enviar áudio: ' + error.message, 'error');
+        console.error('Erro ao enviar/transcrever áudio:', error);
+        showToast('Erro ao enviar/transcrever áudio: ' + error.message, 'error');
+    } finally {
+        if (iniciou) {
+            btnUpload.disabled = false;
+            btnUpload.textContent = labelOriginal;
+        }
     }
 }
 
@@ -471,9 +508,8 @@ async function waitForTranscription(audioId, { maxAttempts = 60 } = {}) {
  *  - já transcrito nesta sessão (appState.transcribedAudioId) → pula o POST /transcribe;
  *  - 400 "Audio already transcribed" → trata como sucesso e reaproveita a transcrição;
  *  - qualquer outro erro → relançado.
- * O estado é gravado em appState.transcribedAudioId assim que a transcrição está pronta,
- * então um novo clique em "Gerar" (após cancelar o PIN ou falha em /notes/) segue
- * direto para /notes/.
+ * O estado é gravado em appState.transcribedAudioId assim que a transcrição está pronta.
+ * É chamada SOMENTE pelo passo 2 (handleAudioUpload); o "Gerar Nota SOAP" nunca transcreve.
  */
 async function ensureTranscribed(audioId) {
     if (appState.transcribedAudioId === audioId) return;
@@ -494,16 +530,17 @@ async function ensureTranscribed(audioId) {
 }
 
 /**
- * Gera nota SOAP
+ * Gera nota SOAP. NÃO transcreve: a transcrição já foi feita no passo 2
+ * (handleAudioUpload) e é reaproveitada pelo backend a partir do audio_id.
  *
- * Ordem das chamadas (cada etapa é retomável sem repetir as anteriores):
- *  1. valida o formulário
- *  2. ensureAIConsents()            → GET /consent/* (modal de consentimento se faltar)
- *  3. VaultSession.ensureUnlocked() → GET /auth/vault/status (+ POST /auth/vault/setup);
- *                                     modal do PIN ANTES de qualquer transcrição
- *  4. ensureTranscribed()           → POST /audios/{id}/transcribe (pulado se já transcrito)
- *  5. POST /notes/ com X-Vault-Pin  → VaultSession.run repete SÓ esta chamada se o PIN
- *                                     for inválido/ausente; withConsentRetry se faltar consentimento
+ * Ordem das chamadas que o clique dispara (único listener: setupEventListeners):
+ *  1. valida o formulário e se o áudio do passo 2 já está transcrito (sem rede)
+ *  2. ensureAIConsents(['estruturacao_soap']) → GET /consent/* (modal se faltar)
+ *  3. VaultSession.ensureUnlocked()           → GET /auth/vault/status (+ POST /auth/vault/setup);
+ *                                               modal do PIN
+ *  4. POST /notes/ com X-Vault-Pin            → VaultSession.run repete SÓ esta chamada se o PIN
+ *                                               for inválido/ausente; withConsentRetry se faltar
+ *                                               consentimento
  */
 async function handleGenerateSOAP() {
     try {
@@ -517,14 +554,19 @@ async function handleGenerateSOAP() {
             return;
         }
 
-        // Consentimento LGPD (transcrição e estruturação SOAP por IA) antes de prosseguir
-        if (!(await ensureAIConsents())) {
+        // A transcrição pertence ao passo 2. Se por algum motivo não estiver pronta,
+        // orienta o usuário em vez de transcrever aqui.
+        if (!appState.uploadedAudioId || appState.transcribedAudioId !== appState.uploadedAudioId) {
+            showToast('O áudio ainda não foi transcrito. Volte à gravação e use "Enviar para Transcrição".', 'warning');
             return;
         }
 
-        // Cofre (PIN): desbloqueia/cria ANTES de transcrever, para não interromper o
-        // processamento no meio nem desperdiçar a transcrição se o usuário cancelar.
-        // O PIN fica só em memória (js/vault.js).
+        // Consentimento LGPD para estruturação SOAP por IA (a transcrição foi consentida no passo 2)
+        if (!(await ensureAIConsents(['estruturacao_soap']))) {
+            return;
+        }
+
+        // Cofre (PIN): desbloqueia/cria o cofre. O PIN fica só em memória (js/vault.js).
         if (!(await VaultSession.ensureUnlocked())) {
             showToast('O PIN do cofre é necessário para gerar a nota.', 'warning');
             return;
@@ -533,14 +575,6 @@ async function handleGenerateSOAP() {
         // Mostrar indicador de processamento
         document.getElementById('processing-status').style.display = 'block';
         document.getElementById('btn-generate-soap').disabled = true;
-
-        // Passo 1: Transcrever áudio (idempotente: pula se já transcrito)
-        document.getElementById('status-transcribing').style.display = 'block';
-        await ensureTranscribed(appState.uploadedAudioId);
-
-        // Passo 2: Gerar SOAP
-        document.getElementById('status-transcribing').style.display = 'none';
-        document.getElementById('status-generating').style.display = 'block';
 
         const noteData = {
             audio_id: appState.uploadedAudioId,
