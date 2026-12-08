@@ -10,6 +10,10 @@ const appState = {
     selectedSpecialty: null,
     audioRecorder: null,
     uploadedAudioId: null,
+    // id do áudio cuja transcrição já está pronta no servidor (estado entre cliques/retries:
+    // se igual ao uploadedAudioId, o handleGenerateSOAP pula o POST /transcribe)
+    transcribedAudioId: null,
+    transcriptionPollMs: 2000,
     currentNoteId: null,
     user: null
 };
@@ -437,7 +441,69 @@ async function withConsentRetry(fn) {
 }
 
 /**
+ * O backend responde 400 "Audio already transcribed" quando o áudio já está
+ * TRANSCRIBED, PROCESSING ou COMPLETED (POST /audios/{id}/transcribe).
+ */
+function isAlreadyTranscribedError(error) {
+    return !!error && error.status === 400 &&
+        typeof error.message === 'string' && /already transcribed/i.test(error.message);
+}
+
+/**
+ * Espera a transcrição ficar pronta (GET /audios/{id}). No modo assíncrono do backend
+ * (fila Celery) o POST /transcribe só enfileira (status "processing").
+ * Resolve com o áudio; lança erro se a transcrição falhou ou excedeu o tempo.
+ */
+async function waitForTranscription(audioId, { maxAttempts = 60 } = {}) {
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const audio = await apiRequest(`/audios/${audioId}`, 'GET');
+        if (audio.status === 'transcribed' || audio.status === 'completed') return audio;
+        if (audio.status === 'failed' || audio.status === 'deleted') {
+            throw new Error('A transcrição do áudio falhou. Grave ou envie o áudio novamente.');
+        }
+        await new Promise((resolve) => setTimeout(resolve, appState.transcriptionPollMs));
+    }
+    throw new Error('A transcrição está demorando mais que o esperado. Tente novamente em instantes.');
+}
+
+/**
+ * Garante que o áudio está transcrito, de forma IDEMPOTENTE:
+ *  - já transcrito nesta sessão (appState.transcribedAudioId) → pula o POST /transcribe;
+ *  - 400 "Audio already transcribed" → trata como sucesso e reaproveita a transcrição;
+ *  - qualquer outro erro → relançado.
+ * O estado é gravado em appState.transcribedAudioId assim que a transcrição está pronta,
+ * então um novo clique em "Gerar" (após cancelar o PIN ou falha em /notes/) segue
+ * direto para /notes/.
+ */
+async function ensureTranscribed(audioId) {
+    if (appState.transcribedAudioId === audioId) return;
+
+    let ready = false;
+    try {
+        const transcription = await apiRequest(`/audios/${audioId}/transcribe`, 'POST');
+        appState.audioRecorder.renderTranscriptionDisclaimer(transcription);
+        ready = transcription && (transcription.status === 'transcribed' || transcription.status === 'completed');
+    } catch (error) {
+        if (!isAlreadyTranscribedError(error)) throw error;
+        // Já transcrito (ou em processamento): reaproveita. O aviso de IA exibido na
+        // primeira transcrição continua na tela (não é limpo aqui).
+    }
+
+    if (!ready) await waitForTranscription(audioId);
+    appState.transcribedAudioId = audioId;
+}
+
+/**
  * Gera nota SOAP
+ *
+ * Ordem das chamadas (cada etapa é retomável sem repetir as anteriores):
+ *  1. valida o formulário
+ *  2. ensureAIConsents()            → GET /consent/* (modal de consentimento se faltar)
+ *  3. VaultSession.ensureUnlocked() → GET /auth/vault/status (+ POST /auth/vault/setup);
+ *                                     modal do PIN ANTES de qualquer transcrição
+ *  4. ensureTranscribed()           → POST /audios/{id}/transcribe (pulado se já transcrito)
+ *  5. POST /notes/ com X-Vault-Pin  → VaultSession.run repete SÓ esta chamada se o PIN
+ *                                     for inválido/ausente; withConsentRetry se faltar consentimento
  */
 async function handleGenerateSOAP() {
     try {
@@ -468,11 +534,10 @@ async function handleGenerateSOAP() {
         document.getElementById('processing-status').style.display = 'block';
         document.getElementById('btn-generate-soap').disabled = true;
 
-        // Passo 1: Transcrever áudio
+        // Passo 1: Transcrever áudio (idempotente: pula se já transcrito)
         document.getElementById('status-transcribing').style.display = 'block';
-        const transcription = await apiRequest(`/audios/${appState.uploadedAudioId}/transcribe`, 'POST');
-        appState.audioRecorder.renderTranscriptionDisclaimer(transcription);
-        
+        await ensureTranscribed(appState.uploadedAudioId);
+
         // Passo 2: Gerar SOAP
         document.getElementById('status-transcribing').style.display = 'none';
         document.getElementById('status-generating').style.display = 'block';
@@ -581,6 +646,7 @@ function resetToNewNote() {
     // Limpar estado
     appState.currentStep = 'context';
     appState.uploadedAudioId = null;
+    appState.transcribedAudioId = null;
     appState.currentNoteId = null;
 
     // Limpar formulários
