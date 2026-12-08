@@ -35,7 +35,8 @@ async function login(email, password) {
         
         // Save token and user data
         localStorage.setItem('access_token', data.access_token);
-        localStorage.setItem('user', JSON.stringify(data.user));
+        // O backend devolve só os tokens (sem "user"); evita gravar a string "undefined"
+        if (data.user) localStorage.setItem('user', JSON.stringify(data.user));
         
         return { success: true, data };
     } catch (error) {

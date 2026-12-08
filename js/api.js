@@ -102,7 +102,8 @@ const API = {
 
 /**
  * API Request helper (usado pelo dashboard)
- * @param {string} endpoint - Endpoint da API (ex: '/notes')
+ * @param {string} endpoint - Endpoint relativo a API_BASE_URL, que JÁ inclui /api/v1
+ *                            (ex: '/notes/' — com a barra final, como definido no backend)
  * @param {string} method - Método HTTP (GET, POST, PUT, DELETE)
  * @param {Object|FormData} data - Dados a enviar (opcional)
  * @param {boolean} isFormData - Se os dados são FormData (para upload)
