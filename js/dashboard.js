@@ -415,6 +415,28 @@ async function handleAudioUpload() {
 }
 
 /**
+ * Executa fn(); se o backend responder 403 CONSENT_REQUIRED, abre o fluxo de
+ * consentimento da finalidade exigida e repete UMA vez. Se o usuário recusar,
+ * relança o erro (o chamador mostra o aviso). Não desloga.
+ */
+async function withConsentRetry(fn) {
+    try {
+        return await fn();
+    } catch (error) {
+        if (!error || error.code !== 'CONSENT_REQUIRED' || typeof consentManager === 'undefined') {
+            throw error;
+        }
+        const purpose = error.detail && error.detail.purpose;
+        if (!purpose) throw error;
+
+        // Força recarregar o estado do servidor (o cache local pode estar desatualizado)
+        consentManager.initialized = false;
+        if (!(await consentManager.checkConsent(purpose))) throw error;
+        return await fn();
+    }
+}
+
+/**
  * Gera nota SOAP
  */
 async function handleGenerateSOAP() {
@@ -431,6 +453,14 @@ async function handleGenerateSOAP() {
 
         // Consentimento LGPD (transcrição e estruturação SOAP por IA) antes de prosseguir
         if (!(await ensureAIConsents())) {
+            return;
+        }
+
+        // Cofre (PIN): desbloqueia/cria ANTES de transcrever, para não interromper o
+        // processamento no meio nem desperdiçar a transcrição se o usuário cancelar.
+        // O PIN fica só em memória (js/vault.js).
+        if (!(await VaultSession.ensureUnlocked())) {
+            showToast('O PIN do cofre é necessário para gerar a nota.', 'warning');
             return;
         }
 
@@ -455,7 +485,13 @@ async function handleGenerateSOAP() {
             chief_complaint: chiefComplaint || null
         };
 
-        const response = await apiRequest('/notes/', 'POST', noteData);
+        // 403 VAULT_* → VaultSession pede/cria o PIN e repete; 403 CONSENT_REQUIRED →
+        // abre o consentimento e repete. Nenhum dos dois desloga (só 401 desloga).
+        const response = await withConsentRetry(() =>
+            VaultSession.run((pin) =>
+                apiRequest('/notes/', 'POST', noteData, false, { 'X-Vault-Pin': pin })
+            )
+        );
         appState.currentNoteId = response.id;
 
         showToast('✅ Nota SOAP gerada com sucesso!', 'success');
@@ -480,6 +516,14 @@ async function handleGenerateSOAP() {
         // Ir para step final
         goToStep('soap');
     } catch (error) {
+        if (error && error.name === 'VaultCancelledError') {
+            showToast('Geração cancelada: o PIN do cofre é necessário.', 'warning');
+            return;
+        }
+        if (error && error.code === 'CONSENT_REQUIRED') {
+            showToast('Consentimento necessário para gerar a nota. Revise em Privacidade.', 'warning');
+            return;
+        }
         console.error('Erro ao gerar SOAP:', error);
         showToast('Erro ao gerar nota SOAP: ' + error.message, 'error');
     } finally {
@@ -568,6 +612,7 @@ function resetToNewNote() {
  * Logout
  */
 function logout() {
+    VaultSession.clear(); // PIN do cofre só existe em memória: apaga no logout
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
     window.location.href = '/login.html';

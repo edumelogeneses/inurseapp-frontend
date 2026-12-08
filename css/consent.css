@@ -560,6 +560,25 @@
     cursor: not-allowed;
 }
 
+/* Modal do PIN do cofre (js/vault.js) — reaproveita o visual do .perfil-modal */
+.vault-pin-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 1.25rem;
+    letter-spacing: 0.5rem;
+    text-align: center;
+}
+
+.vault-pin-input:focus {
+    outline: 2px solid var(--teal);
+    outline-offset: 1px;
+    border-color: transparent;
+}
+
 /* O dashboard estiliza todo .consent-btn do #privacy-overlay como secundário;
    o botão de retomar cadastro deve continuar em destaque. */
 #privacy-overlay #perfil-complete-btn {
