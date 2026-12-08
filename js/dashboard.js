@@ -449,7 +449,7 @@ async function handleGenerateSOAP() {
             chief_complaint: chiefComplaint || null
         };
 
-        const response = await apiRequest('/notes', 'POST', noteData);
+        const response = await apiRequest('/notes/', 'POST', noteData);
         appState.currentNoteId = response.id;
 
         showToast('✅ Nota SOAP gerada com sucesso!', 'success');
@@ -490,7 +490,7 @@ async function loadNotesHistory() {
     container.innerHTML = '<p class="loading">Carregando histórico...</p>';
 
     try {
-        const response = await apiRequest('/notes', 'GET');
+        const response = await apiRequest('/notes/', 'GET');
         const notes = response.notes || [];
 
         if (notes.length === 0) {
