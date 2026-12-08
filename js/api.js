@@ -24,6 +24,7 @@ const API = {
     
     // Logout
     logout() {
+        if (typeof VaultSession !== 'undefined') VaultSession.clear();
         localStorage.removeItem('access_token');
         localStorage.removeItem('user');
         window.location.href = 'login.html';
@@ -107,8 +108,37 @@ const API = {
  * @param {string} method - Método HTTP (GET, POST, PUT, DELETE)
  * @param {Object|FormData} data - Dados a enviar (opcional)
  * @param {boolean} isFormData - Se os dados são FormData (para upload)
+ * @param {Object} extraHeaders - Headers adicionais (ex: { 'X-Vault-Pin': pin })
+ *
+ * Erros: lança ApiError (status, code, detail). SOMENTE o 401 (token inválido)
+ * desloga; 403 com code (VAULT_*, CONSENT_REQUIRED) NÃO desloga e deve ser
+ * tratado pelo chamador (ver js/vault.js e dashboard.js).
  */
-async function apiRequest(endpoint, method = 'GET', data = null, isFormData = false) {
+class ApiError extends Error {
+    constructor(message, { status = null, code = null, detail = null } = {}) {
+        super(message);
+        this.name = 'ApiError';
+        this.status = status;
+        this.code = code;
+        this.detail = detail;
+    }
+}
+
+/** Extrai { message, code } do `detail` do FastAPI (string | {code,message} | lista 422). */
+function parseErrorDetail(errorData, status) {
+    const detail = errorData && errorData.detail;
+    if (typeof detail === 'string') return { message: detail, code: null, detail };
+    if (Array.isArray(detail)) {
+        const msg = detail.map(d => d && d.msg).filter(Boolean).join('; ');
+        return { message: msg || `Erro HTTP ${status}`, code: null, detail };
+    }
+    if (detail && typeof detail === 'object') {
+        return { message: detail.message || `Erro HTTP ${status}`, code: detail.code || null, detail };
+    }
+    return { message: (errorData && errorData.message) || `Erro HTTP ${status}`, code: null, detail: null };
+}
+
+async function apiRequest(endpoint, method = 'GET', data = null, isFormData = false, extraHeaders = null) {
     const token = localStorage.getItem('access_token');
     
     const config = {
@@ -118,6 +148,10 @@ async function apiRequest(endpoint, method = 'GET', data = null, isFormData = fa
 
     if (token) {
         config.headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    if (extraHeaders) {
+        Object.assign(config.headers, extraHeaders);
     }
 
     if (data) {
@@ -132,16 +166,19 @@ async function apiRequest(endpoint, method = 'GET', data = null, isFormData = fa
     try {
         const response = await fetch(API_BASE_URL + endpoint, config);
 
+        // 401 = token inválido/expirado (o backend não usa 401 para cofre/consentimento)
         if (response.status === 401) {
+            if (typeof VaultSession !== 'undefined') VaultSession.clear();
             localStorage.removeItem('access_token');
             localStorage.removeItem('refresh_token');
             window.location.href = '/login.html';
-            throw new Error('Sessão expirada. Faça login novamente.');
+            throw new ApiError('Sessão expirada. Faça login novamente.', { status: 401 });
         }
 
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.detail || errorData.message || `Erro HTTP ${response.status}`);
+            const { message, code, detail } = parseErrorDetail(errorData, response.status);
+            throw new ApiError(message, { status: response.status, code, detail });
         }
 
         return await response.json();
