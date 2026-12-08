@@ -70,21 +70,24 @@ async function loadUserInfo() {
  */
 async function loadClinicalContexts() {
     try {
-        const response = await apiRequest('/clinical-context/environments', 'GET');
-        const environments = response.environments;
+        // Uma única chamada traz os 9 ambientes e seus pares de especialidade.
+        // Formato: { environments: [{ value, label, specialties: [{ value, label }] }] }
+        // `value` é o texto que o backend espera em `environment`/`specialty` no upload.
+        const response = await apiRequest('/clinical-context', 'GET');
+        const environments = response.environments || [];
 
         const environmentSelect = document.getElementById('environment');
         environmentSelect.innerHTML = '<option value="">Selecione o ambiente</option>';
-        
+
         environments.forEach(env => {
             const option = document.createElement('option');
-            option.value = env.id;
-            option.textContent = env.name;
+            option.value = env.value;
+            option.textContent = env.label;
             environmentSelect.appendChild(option);
         });
 
-        // Armazenar mapeamento completo
-        appState.environmentsData = response.environments;
+        // Guardar para a cascata (sem nova requisição ao trocar de ambiente)
+        appState.environmentsData = environments;
     } catch (error) {
         console.error('Erro ao carregar contextos:', error);
         showToast('Erro ao carregar ambientes clínicos', 'error');
@@ -92,27 +95,26 @@ async function loadClinicalContexts() {
 }
 
 /**
- * Carrega especialidades de um ambiente
+ * Popula o select de especialidades com as do ambiente escolhido (cascata)
  */
-async function loadSpecialties(environment) {
-    try {
-        const response = await apiRequest(`/clinical-context/environments/${environment}/specialties`, 'GET');
-        const specialties = response.specialties;
+function loadSpecialties(environment) {
+    const specialtySelect = document.getElementById('specialty');
+    const env = (appState.environmentsData || []).find(e => e.value === environment);
 
-        const specialtySelect = document.getElementById('specialty');
-        specialtySelect.innerHTML = '<option value="">Selecione a especialidade</option>';
-        specialtySelect.disabled = false;
+    specialtySelect.innerHTML = '<option value="">Selecione a especialidade</option>';
 
-        specialties.forEach(spec => {
-            const option = document.createElement('option');
-            option.value = spec.id;
-            option.textContent = spec.name;
-            specialtySelect.appendChild(option);
-        });
-    } catch (error) {
-        console.error('Erro ao carregar especialidades:', error);
-        showToast('Erro ao carregar especialidades', 'error');
+    if (!env) {
+        specialtySelect.disabled = true;
+        return;
     }
+
+    env.specialties.forEach(spec => {
+        const option = document.createElement('option');
+        option.value = spec.value;
+        option.textContent = spec.label;
+        specialtySelect.appendChild(option);
+    });
+    specialtySelect.disabled = false;
 }
 
 /**
@@ -125,12 +127,16 @@ function setupEventListeners() {
     });
 
     // Seleção de contexto
-    document.getElementById('environment').addEventListener('change', async (e) => {
+    document.getElementById('environment').addEventListener('change', (e) => {
         const environment = e.target.value;
         appState.selectedEnvironment = environment;
-        
+
+        // Trocar o ambiente invalida a especialidade anterior
+        appState.selectedSpecialty = null;
+        document.getElementById('btn-start-recording').disabled = true;
+
         if (environment) {
-            await loadSpecialties(environment);
+            loadSpecialties(environment);
         } else {
             document.getElementById('specialty').disabled = true;
             document.getElementById('specialty').innerHTML = '<option value="">Selecione primeiro o ambiente</option>';
