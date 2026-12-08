@@ -47,16 +47,17 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
-# Headers para CSS e JS (cache longo)
+# Headers para CSS e JS: SEMPRE revalidam. Os arquivos não têm hash no nome; com
+# "immutable" por 1 ano o navegador rodava JS antigo com HTML novo.
 [[headers]]
   for = "/*.css"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=0, must-revalidate"
 
 [[headers]]
   for = "/*.js"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=0, must-revalidate"
 
 # Headers para imagens
 [[headers]]

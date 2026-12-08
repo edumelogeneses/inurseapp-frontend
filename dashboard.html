@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - iNurseApp</title>
-    <link rel="stylesheet" href="css/dashboard.css">
-    <link rel="stylesheet" href="css/consent.css">
+    <link rel="stylesheet" href="css/dashboard.css?v=20261208a">
+    <link rel="stylesheet" href="css/consent.css?v=20261208a">
 </head>
 <body>
     <!-- Header -->
@@ -279,12 +279,13 @@
     <div id="toast-container" class="toast-container"></div>
 
     <!-- Scripts -->
-    <script src="js/api.js"></script>
-    <script src="js/audio-recorder.js"></script>
-    <script src="js/ai-disclaimer.js"></script>
-    <script src="js/consent-manager.js"></script>
-    <script src="js/vault.js"></script>
-    <script src="js/soap-generator.js"></script>
-    <script src="js/dashboard.js"></script>
+    <!-- ?v= quebra o cache: o Netlify serve /*.js como immutable (1 ano). Atualize o valor a cada deploy que mudar JS/CSS. -->
+    <script src="js/api.js?v=20261208a"></script>
+    <script src="js/audio-recorder.js?v=20261208a"></script>
+    <script src="js/ai-disclaimer.js?v=20261208a"></script>
+    <script src="js/consent-manager.js?v=20261208a"></script>
+    <script src="js/vault.js?v=20261208a"></script>
+    <script src="js/soap-generator.js?v=20261208a"></script>
+    <script src="js/dashboard.js?v=20261208a"></script>
 </body>
 </html>

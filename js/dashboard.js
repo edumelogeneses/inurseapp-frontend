@@ -263,6 +263,21 @@ async function ensureAIConsents(purposes = ['transcricao_ia', 'estruturacao_soap
     return true;
 }
 
+/**
+ * Acesso à UI tolerante a elemento ausente (HTML e JS podem estar em versões
+ * diferentes): um indicador de status faltando nunca deve derrubar o fluxo.
+ */
+function setDisplay(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = value;
+    else console.warn(`[dashboard] elemento #${id} não encontrado`);
+}
+
+function setButtonDisabled(id, disabled) {
+    const el = document.getElementById(id);
+    if (el) el.disabled = disabled;
+}
+
 function closePrivacyConsent() {
     document.getElementById('privacy-overlay').style.display = 'none';
 }
@@ -573,8 +588,8 @@ async function handleGenerateSOAP() {
         }
 
         // Mostrar indicador de processamento
-        document.getElementById('processing-status').style.display = 'block';
-        document.getElementById('btn-generate-soap').disabled = true;
+        setDisplay('processing-status', 'block');
+        setButtonDisabled('btn-generate-soap', true);
 
         const noteData = {
             audio_id: appState.uploadedAudioId,
@@ -626,8 +641,8 @@ async function handleGenerateSOAP() {
         console.error('Erro ao gerar SOAP:', error);
         showToast('Erro ao gerar nota SOAP: ' + error.message, 'error');
     } finally {
-        document.getElementById('processing-status').style.display = 'none';
-        document.getElementById('btn-generate-soap').disabled = false;
+        setDisplay('processing-status', 'none');
+        setButtonDisabled('btn-generate-soap', false);
     }
 }
 
