@@ -16,7 +16,9 @@ const appState = {
     transcribedAudioId: null,
     transcriptionPollMs: 2000,
     currentNoteId: null,
-    user: null
+    user: null,
+    // Resposta de GET /referenciais (habilitados + estado dos três referenciais)
+    referenciais: null
 };
 
 // Inicialização
@@ -46,6 +48,10 @@ async function initializeDashboard() {
     // Carregar contextos clínicos
     await loadClinicalContexts();
 
+    // Referenciais de diagnóstico habilitados (seletor da nota + tela do gestor).
+    // Falha aqui não impede o uso: o seletor cai no "neutro".
+    await loadReferenciais();
+
     // Configurar event listeners
     setupEventListeners();
 
@@ -68,6 +74,140 @@ async function loadUserInfo() {
         // Se falhar, fazer logout
         logout();
     }
+}
+
+// ── Referenciais de diagnóstico ──────────────────────────────────────────────
+
+const REFERENCIAL_PADRAO = 'neutro';
+
+const REFERENCIAL_ESTADO_LABELS = {
+    habilitado: { texto: 'Habilitado', cor: '#065f46', fundo: '#d1fae5' },
+    requer_licenca: { texto: 'Requer licença — bloqueado', cor: '#92400e', fundo: '#fef3c7' },
+    bloqueado: { texto: 'Desabilitado pelo gestor', cor: '#991b1b', fundo: '#fee2e2' }
+};
+
+/**
+ * Carrega GET /referenciais e atualiza o seletor da nota e o acesso do gestor
+ */
+async function loadReferenciais() {
+    try {
+        appState.referenciais = await apiRequest('/referenciais', 'GET');
+    } catch (error) {
+        console.error('Erro ao carregar referenciais:', error);
+        appState.referenciais = null;
+    }
+    renderReferencialSelector();
+
+    const link = document.getElementById('referenciais-link');
+    if (link) {
+        link.style.display = appState.referenciais && appState.referenciais.pode_gerenciar ? '' : 'none';
+    }
+}
+
+/**
+ * Seletor da nota: lista só os referenciais habilitados; "neutro" pré-selecionado
+ */
+function renderReferencialSelector() {
+    const select = document.getElementById('referencial');
+    if (!select) return;
+
+    const data = appState.referenciais;
+    const opcoes = data
+        ? (data.referenciais || []).filter(r => r.selecionavel)
+        : [];
+    // Sem resposta do servidor: só o neutro (livre e sempre disponível)
+    const lista = opcoes.length > 0
+        ? opcoes
+        : [{ id: REFERENCIAL_PADRAO, nome: 'Neutro (Necessidades Humanas Básicas)', descricao: '' }];
+
+    const anterior = select.value;
+    select.innerHTML = '';
+    lista.forEach(ref => {
+        const option = document.createElement('option');
+        option.value = ref.id;
+        option.textContent = ref.nome;
+        option.dataset.descricao = ref.descricao || '';
+        select.appendChild(option);
+    });
+
+    const padrao = (data && data.padrao) || REFERENCIAL_PADRAO;
+    const escolhido = lista.some(r => r.id === anterior)
+        ? anterior
+        : (lista.some(r => r.id === padrao) ? padrao : lista[0].id);
+    select.value = escolhido;
+    // Com uma única opção não há o que escolher
+    select.disabled = lista.length === 1;
+    updateReferencialDescricao();
+}
+
+function updateReferencialDescricao() {
+    const select = document.getElementById('referencial');
+    const hint = document.getElementById('referencial-descricao');
+    if (!select || !hint) return;
+    const option = select.options[select.selectedIndex];
+    hint.textContent = (option && option.dataset.descricao) || '';
+}
+
+/**
+ * Tela do gestor: os três referenciais e o estado de cada um (Fase 1: somente leitura —
+ * os proprietários ficam travados até haver licença; o toggle real entra na Fase 2).
+ */
+async function openReferenciais(event) {
+    if (event) event.preventDefault();
+
+    const container = document.getElementById('referenciais-settings');
+    const overlay = document.getElementById('referenciais-overlay');
+    if (!container || !overlay) return;
+
+    container.innerHTML = '<p class="loading" style="padding: 1.5rem;">Carregando referenciais...</p>';
+    overlay.style.display = 'flex';
+
+    try {
+        const data = await apiRequest('/referenciais/configuracao', 'GET');
+        container.innerHTML = renderReferenciaisGestor(data);
+    } catch (error) {
+        console.error('Erro ao carregar configuração dos referenciais:', error);
+        overlay.style.display = 'none';
+        const negado = error && error.code === 'GESTOR_REQUIRED';
+        showToast(
+            negado
+                ? 'Apenas o gestor da conta pode gerenciar os referenciais.'
+                : 'Erro ao carregar os referenciais de diagnóstico',
+            negado ? 'warning' : 'error'
+        );
+    }
+}
+
+function renderReferenciaisGestor(data) {
+    const itens = (data.referenciais || []).map(ref => {
+        const estado = REFERENCIAL_ESTADO_LABELS[ref.estado] || REFERENCIAL_ESTADO_LABELS.requer_licenca;
+        const travado = ref.estado === 'requer_licenca';
+        return `
+            <div class="referencial-item" data-referencial="${escapeHtml(ref.id)}">
+                <div class="referencial-item-info">
+                    <strong>${escapeHtml(ref.nome)}</strong>
+                    <p>${escapeHtml(ref.descricao)}</p>
+                </div>
+                <span class="referencial-estado" style="color: ${estado.cor}; background: ${estado.fundo};">
+                    ${travado ? '🔒 ' : ''}${estado.texto}
+                </span>
+            </div>`;
+    }).join('');
+
+    return `
+        <div class="consent-header" style="padding: 1.25rem 1.5rem 0;">
+            <h2 style="margin: 0 0 0.25rem;">🧭 Referenciais de diagnóstico</h2>
+            <p class="subtitle" style="margin: 0;">
+                Define quais referenciais os enfermeiros da conta podem escolher ao gerar uma nota.
+                NANDA-I/NIC/NOC e CIPE® são proprietários e só ficam disponíveis após a licença.
+            </p>
+        </div>
+        <div class="referenciais-lista" style="padding: 1rem 1.5rem;">${itens}</div>`;
+}
+
+function closeReferenciais() {
+    const overlay = document.getElementById('referenciais-overlay');
+    if (overlay) overlay.style.display = 'none';
 }
 
 /**
@@ -192,8 +332,17 @@ function setupEventListeners() {
     // Privacidade e Consentimento (revisão das escolhas LGPD)
     document.getElementById('privacy-consent-link').addEventListener('click', openPrivacyConsent);
     document.getElementById('privacy-close').addEventListener('click', closePrivacyConsent);
+
+    // Referenciais de diagnóstico: seletor da nota + tela do gestor
+    document.getElementById('referencial').addEventListener('change', updateReferencialDescricao);
+    document.getElementById('referenciais-link').addEventListener('click', openReferenciais);
+    document.getElementById('referenciais-close').addEventListener('click', closeReferenciais);
+
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closePrivacyConsent();
+        if (e.key === 'Escape') {
+            closePrivacyConsent();
+            closeReferenciais();
+        }
     });
 }
 
@@ -596,7 +745,9 @@ async function handleGenerateSOAP() {
             patient_name: patientName,
             patient_age: patientAge ? parseInt(patientAge) : null,
             patient_gender: patientGender || null,
-            chief_complaint: chiefComplaint || null
+            chief_complaint: chiefComplaint || null,
+            // Referencial dos diagnósticos escolhido para ESTA nota (o servidor valida)
+            referencial: (document.getElementById('referencial') || {}).value || REFERENCIAL_PADRAO
         };
 
         // 403 VAULT_* → VaultSession pede/cria o PIN e repete; 403 CONSENT_REQUIRED →
@@ -620,6 +771,7 @@ async function handleGenerateSOAP() {
             },
             sistemas_nao_abordados: response.sistemas_nao_abordados || [],
             diagnosticos_nanda: response.nanda_diagnoses || [],
+            referencial: response.referencial || noteData.referencial,
             // Resposta completa: o soapGenerator extrai disclaimer, rodape_legal,
             // ai_metadata e requer_validacao
             compliance: response
@@ -636,6 +788,12 @@ async function handleGenerateSOAP() {
         }
         if (error && error.code === 'CONSENT_REQUIRED') {
             showToast('Consentimento necessário para gerar a nota. Revise em Privacidade.', 'warning');
+            return;
+        }
+        if (error && /^REFERENCIAL_/.test(error.code || '')) {
+            // Licença/habilitação mudou desde que a tela carregou: atualiza o seletor
+            showToast(error.message || 'Referencial indisponível. Escolha outro e tente novamente.', 'warning');
+            await loadReferenciais();
             return;
         }
         console.error('Erro ao gerar SOAP:', error);

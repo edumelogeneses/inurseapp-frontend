@@ -3,9 +3,70 @@
  * Gerencia a exibição, edição e exportação de notas SOAP
  */
 
+/**
+ * Rótulos por referencial de diagnósticos. O "neutro" (Necessidades Humanas Básicas de
+ * Wanda Horta) usa texto próprio: sem siglas NANDA-I/NIC/NOC e sem prefixos de código.
+ * As chaves JSON (diagnosticos_nanda / nic / noc) são nomes internos mantidos por
+ * compatibilidade; só os RÓTULOS mudam.
+ */
+const REFERENCIAL_LABELS = {
+    neutro: {
+        titulo: '📋 Diagnósticos de Enfermagem (Necessidades Humanas Básicas)',
+        intervencoes: '🩺 Intervenções de Enfermagem',
+        resultados: '🎯 Resultados Esperados',
+        semIntervencoes: 'Nenhuma intervenção sugerida.',
+        semResultados: 'Nenhum resultado esperado sugerido.',
+        txtTitulo: 'DIAGNÓSTICOS DE ENFERMAGEM (NECESSIDADES HUMANAS BÁSICAS)',
+        txtIntervencoes: 'INTERVENÇÕES DE ENFERMAGEM',
+        txtResultados: 'RESULTADOS ESPERADOS',
+        prefixoNic: '',
+        prefixoNoc: ''
+    },
+    nanda: {
+        titulo: '📋 Diagnósticos de Enfermagem (NANDA-I)',
+        intervencoes: '🩺 Intervenções de Enfermagem (NIC)',
+        resultados: '🎯 Resultados Esperados (NOC)',
+        semIntervencoes: 'Nenhuma intervenção NIC sugerida.',
+        semResultados: 'Nenhum resultado NOC sugerido.',
+        txtTitulo: 'DIAGNÓSTICOS DE ENFERMAGEM (NANDA-I)',
+        txtIntervencoes: 'INTERVENÇÕES (NIC)',
+        txtResultados: 'RESULTADOS ESPERADOS (NOC)',
+        prefixoNic: 'NIC ',
+        prefixoNoc: 'NOC '
+    },
+    cipe: {
+        titulo: '📋 Diagnósticos de Enfermagem (CIPE®)',
+        intervencoes: '🩺 Intervenções de Enfermagem (CIPE®)',
+        resultados: '🎯 Resultados Esperados (CIPE®)',
+        semIntervencoes: 'Nenhuma intervenção sugerida.',
+        semResultados: 'Nenhum resultado sugerido.',
+        txtTitulo: 'DIAGNÓSTICOS DE ENFERMAGEM (CIPE®)',
+        txtIntervencoes: 'INTERVENÇÕES (CIPE®)',
+        txtResultados: 'RESULTADOS ESPERADOS (CIPE®)',
+        prefixoNic: '',
+        prefixoNoc: ''
+    }
+};
+
+const NIVEIS_NHB = {
+    psicobiologica: 'Psicobiológica',
+    psicossocial: 'Psicossocial',
+    psicoespiritual: 'Psicoespiritual'
+};
+
+function escapeHtml(value) {
+    return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 class SOAPGenerator {
     constructor() {
         this.currentSOAP = null;
+        this.referencial = 'neutro';
         this.selectedNIC = [];
         this.selectedNOC = [];
         this.includedSystems = [];
@@ -87,10 +148,21 @@ class SOAPGenerator {
     }
 
     /**
+     * Rótulos do referencial da nota atual (desconhecido → neutro)
+     */
+    getLabels() {
+        return REFERENCIAL_LABELS[this.referencial] || REFERENCIAL_LABELS.neutro;
+    }
+
+    /**
      * Carrega e exibe o resultado SOAP completo
      */
     displaySOAPResult(soapData) {
         this.currentSOAP = soapData;
+        this.referencial = REFERENCIAL_LABELS[soapData.referencial] ? soapData.referencial : 'neutro';
+
+        const titulo = document.getElementById('diagnosticos-titulo');
+        if (titulo) titulo.textContent = this.getLabels().titulo;
 
         // Disclaimer de IA + validação clínica
         this.renderCompliance(soapData.compliance);
@@ -120,32 +192,56 @@ class SOAPGenerator {
      */
     displaySistemasNaoAbordados(sistemas) {
         const container = document.getElementById('sistemas-nao-abordados');
-        
+        if (typeof ComplementoSistema !== 'undefined') ComplementoSistema.fechar();
+        container.innerHTML = '';
+
         if (sistemas.length === 0) {
             container.innerHTML = '<p class="text-center" style="color: var(--text-medium);">✅ Todos os sistemas relevantes foram abordados na consulta.</p>';
             return;
         }
 
-        container.innerHTML = sistemas.map((sistema, index) => `
-            <div class="sistema-item" data-index="${index}">
-                <div class="sistema-content">
-                    <h4>${sistema.sistema}</h4>
-                    <p>${sistema.sugestao}</p>
-                </div>
-                <div class="sistema-actions">
-                    <button class="btn-incluir" onclick="soapGenerator.incluirSistema(${index})">
-                        Incluir
-                    </button>
-                    <button class="btn-ignorar" onclick="soapGenerator.ignorarSistema(${index})">
-                        Ignorar
-                    </button>
-                </div>
-            </div>
-        `).join('');
+        // Cards montados com textContent: o texto vem do modelo e não pode virar HTML
+        const botao = (texto, className, titulo, onClick) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = className;
+            b.textContent = texto;
+            b.title = titulo;
+            b.addEventListener('click', onClick);
+            return b;
+        };
+
+        sistemas.forEach((sistema, index) => {
+            const card = document.createElement('div');
+            card.className = 'sistema-item';
+            card.dataset.index = index;
+
+            const content = document.createElement('div');
+            content.className = 'sistema-content';
+            const titulo = document.createElement('h4');
+            titulo.textContent = sistema.sistema;
+            const sugestao = document.createElement('p');
+            sugestao.textContent = sistema.sugestao;
+            content.append(titulo, sugestao);
+
+            const actions = document.createElement('div');
+            actions.className = 'sistema-actions';
+            actions.append(
+                botao('🎤 Incluir', 'btn-incluir', 'Gravar um complemento por áudio para este sistema',
+                    () => ComplementoSistema.abrir(card, sistema, index)),
+                botao('✍️ Incluir texto sugerido', 'btn-incluir-texto', 'Incluir na Avaliação o texto sugerido, sem gravar',
+                    () => this.incluirSistema(index)),
+                botao('Ignorar', 'btn-ignorar', 'Dispensar esta sugestão',
+                    () => this.ignorarSistema(index))
+            );
+
+            card.append(content, actions);
+            container.appendChild(card);
+        });
     }
 
     /**
-     * Incluir sistema não abordado no texto SOAP
+     * Incluir o texto sugerido (sem áudio) do sistema não abordado no texto SOAP
      */
     incluirSistema(index) {
         const sistema = this.currentSOAP.sistemas_nao_abordados[index];
@@ -156,6 +252,11 @@ class SOAPGenerator {
         const additionalText = `\n\n${sistema.sistema}: ${sistema.sugestao}`;
         assessmentField.value = currentText + additionalText;
         
+        if (typeof ComplementoSistema !== 'undefined' && ComplementoSistema.ativo &&
+            ComplementoSistema.ativo.index === index) {
+            ComplementoSistema.fechar();
+        }
+
         // Marcar como incluído
         this.includedSystems.push(index);
         
@@ -176,6 +277,10 @@ class SOAPGenerator {
     ignorarSistema(index) {
         const element = document.querySelector(`.sistema-item[data-index="${index}"]`);
         if (element) {
+            if (typeof ComplementoSistema !== 'undefined' && ComplementoSistema.ativo &&
+                ComplementoSistema.ativo.card === element) {
+                ComplementoSistema.fechar();
+            }
             element.style.display = 'none';
         }
         showToast('Sistema ignorado', 'info');
@@ -195,18 +300,19 @@ class SOAPGenerator {
         container.innerHTML = diagnosticos.map((diag, diagIndex) => `
             <div class="diagnostico-item" data-diag-index="${diagIndex}">
                 <div class="diagnostico-header">
-                    <span class="diagnostico-codigo">${diag.codigo}</span>
-                    <h3 class="diagnostico-title">${diag.diagnostico}</h3>
+                    ${diag.codigo ? `<span class="diagnostico-codigo">${escapeHtml(diag.codigo)}</span>` : ''}
+                    <h3 class="diagnostico-title">${escapeHtml(diag.diagnostico)}</h3>
                 </div>
                 
                 <div class="diagnostico-details">
+                    ${this.renderNecessidade(diag.necessidade_humana_basica)}
                     <div class="detail-row">
                         <div class="detail-label">Relacionado a:</div>
-                        <div class="detail-value">${diag.relacionado_a || 'Não especificado'}</div>
+                        <div class="detail-value">${escapeHtml(diag.relacionado_a || 'Não especificado')}</div>
                     </div>
                     <div class="detail-row">
                         <div class="detail-label">Evidenciado por:</div>
-                        <div class="detail-value">${diag.evidenciado_por || 'Não especificado'}</div>
+                        <div class="detail-value">${escapeHtml(diag.evidenciado_por || 'Não especificado')}</div>
                     </div>
                 </div>
 
@@ -220,16 +326,31 @@ class SOAPGenerator {
     }
 
     /**
-     * Renderiza lista de intervenções NIC
+     * Linha "Necessidade afetada" (só o referencial neutro traz necessidade_humana_basica)
+     */
+    renderNecessidade(nhb) {
+        if (!nhb || !nhb.necessidade) return '';
+        const nivel = NIVEIS_NHB[nhb.nivel] || nhb.nivel || '';
+        const valor = nivel ? `${nhb.necessidade} (${nivel})` : nhb.necessidade;
+        return `
+                    <div class="detail-row">
+                        <div class="detail-label">Necessidade afetada:</div>
+                        <div class="detail-value">${escapeHtml(valor)}</div>
+                    </div>`;
+    }
+
+    /**
+     * Renderiza lista de intervenções de enfermagem
      */
     renderNICList(nicList, diagIndex) {
+        const labels = this.getLabels();
         if (nicList.length === 0) {
-            return '<div class="interventions-section"><p style="color: var(--text-medium); font-size: 0.875rem;">Nenhuma intervenção NIC sugerida.</p></div>';
+            return `<div class="interventions-section"><p style="color: var(--text-medium); font-size: 0.875rem;">${labels.semIntervencoes}</p></div>`;
         }
 
         return `
             <div class="interventions-section">
-                <h4 class="section-title">🩺 Intervenções de Enfermagem (NIC)</h4>
+                <h4 class="section-title">${labels.intervencoes}</h4>
                 <div class="nic-list">
                     ${nicList.map((nic, nicIndex) => `
                         <div class="nic-item ${nic.selecionado ? 'selected' : ''}" 
@@ -243,8 +364,8 @@ class SOAPGenerator {
                                        data-nic-index="${nicIndex}">
                             </div>
                             <div class="item-content">
-                                <span class="item-codigo">NIC ${nic.codigo}</span>
-                                <div class="item-text">${nic.intervencao}</div>
+                                ${nic.codigo ? `<span class="item-codigo">${labels.prefixoNic}${escapeHtml(nic.codigo)}</span>` : ''}
+                                <div class="item-text">${escapeHtml(nic.intervencao)}</div>
                             </div>
                         </div>
                     `).join('')}
@@ -254,16 +375,17 @@ class SOAPGenerator {
     }
 
     /**
-     * Renderiza lista de resultados NOC
+     * Renderiza lista de resultados esperados
      */
     renderNOCList(nocList, diagIndex) {
+        const labels = this.getLabels();
         if (nocList.length === 0) {
-            return '<div class="outcomes-section"><p style="color: var(--text-medium); font-size: 0.875rem;">Nenhum resultado NOC sugerido.</p></div>';
+            return `<div class="outcomes-section"><p style="color: var(--text-medium); font-size: 0.875rem;">${labels.semResultados}</p></div>`;
         }
 
         return `
             <div class="outcomes-section">
-                <h4 class="section-title">🎯 Resultados Esperados (NOC)</h4>
+                <h4 class="section-title">${labels.resultados}</h4>
                 <div class="noc-list">
                     ${nocList.map((noc, nocIndex) => `
                         <div class="noc-item ${noc.selecionado ? 'selected' : ''}" 
@@ -277,8 +399,8 @@ class SOAPGenerator {
                                        data-noc-index="${nocIndex}">
                             </div>
                             <div class="item-content">
-                                <span class="item-codigo">NOC ${noc.codigo}</span>
-                                <div class="item-text">${noc.resultado}</div>
+                                ${noc.codigo ? `<span class="item-codigo">${labels.prefixoNoc}${escapeHtml(noc.codigo)}</span>` : ''}
+                                <div class="item-text">${escapeHtml(noc.resultado)}</div>
                             </div>
                         </div>
                     `).join('')}
@@ -366,15 +488,20 @@ class SOAPGenerator {
         finalText += '─────────────────────────────────────────────────\n';
         finalText += soap.plano + '\n\n';
 
-        // Diagnósticos NANDA selecionados
+        // Diagnósticos de enfermagem selecionados (rótulos conforme o referencial da nota)
+        const labels = this.getLabels();
+        const comCodigo = (codigo, texto) => (codigo ? `${codigo} - ${texto}` : texto);
         const selectedDiagnostics = this.getSelectedDiagnostics();
         if (selectedDiagnostics.length > 0) {
             finalText += '═══════════════════════════════════════════════════\n';
-            finalText += '        DIAGNÓSTICOS DE ENFERMAGEM (NANDA-I)       \n';
+            finalText += `  ${labels.txtTitulo}\n`;
             finalText += '═══════════════════════════════════════════════════\n\n';
 
             selectedDiagnostics.forEach((diag, index) => {
-                finalText += `${index + 1}. ${diag.codigo} - ${diag.diagnostico}\n`;
+                finalText += `${index + 1}. ${comCodigo(diag.codigo, diag.diagnostico)}\n`;
+                if (diag.necessidade_humana_basica && diag.necessidade_humana_basica.necessidade) {
+                    finalText += `   Necessidade afetada: ${diag.necessidade_humana_basica.necessidade}\n`;
+                }
                 if (diag.relacionado_a) {
                     finalText += `   Relacionado a: ${diag.relacionado_a}\n`;
                 }
@@ -383,20 +510,20 @@ class SOAPGenerator {
                 }
                 
                 // NIC selecionadas
-                const selectedNIC = diag.nic.filter(n => n.selecionado);
+                const selectedNIC = (diag.nic || []).filter(n => n.selecionado);
                 if (selectedNIC.length > 0) {
-                    finalText += '\n   INTERVENÇÕES (NIC):\n';
+                    finalText += `\n   ${labels.txtIntervencoes}:\n`;
                     selectedNIC.forEach(nic => {
-                        finalText += `   • ${nic.codigo} - ${nic.intervencao}\n`;
+                        finalText += `   • ${comCodigo(nic.codigo, nic.intervencao)}\n`;
                     });
                 }
                 
                 // NOC selecionados
-                const selectedNOC = diag.noc.filter(n => n.selecionado);
+                const selectedNOC = (diag.noc || []).filter(n => n.selecionado);
                 if (selectedNOC.length > 0) {
-                    finalText += '\n   RESULTADOS ESPERADOS (NOC):\n';
+                    finalText += `\n   ${labels.txtResultados}:\n`;
                     selectedNOC.forEach(noc => {
-                        finalText += `   • ${noc.codigo} - ${noc.resultado}\n`;
+                        finalText += `   • ${comCodigo(noc.codigo, noc.resultado)}\n`;
                     });
                 }
                 
@@ -421,8 +548,8 @@ class SOAPGenerator {
         }
 
         return this.currentSOAP.diagnosticos_nanda.filter(diag => {
-            const hasSelectedNIC = diag.nic.some(n => n.selecionado);
-            const hasSelectedNOC = diag.noc.some(n => n.selecionado);
+            const hasSelectedNIC = (diag.nic || []).some(n => n.selecionado);
+            const hasSelectedNOC = (diag.noc || []).some(n => n.selecionado);
             return hasSelectedNIC || hasSelectedNOC;
         });
     }
@@ -507,7 +634,11 @@ class SOAPGenerator {
      * Reset para nova nota
      */
     reset() {
+        if (typeof ComplementoSistema !== 'undefined') ComplementoSistema.fechar();
         this.currentSOAP = null;
+        this.referencial = 'neutro';
+        const titulo = document.getElementById('diagnosticos-titulo');
+        if (titulo) titulo.textContent = REFERENCIAL_LABELS.neutro.titulo;
         this.selectedNIC = [];
         this.selectedNOC = [];
         this.includedSystems = [];

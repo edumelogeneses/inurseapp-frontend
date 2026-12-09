@@ -4,7 +4,17 @@
  */
 
 class AudioRecorder {
-    constructor() {
+    /**
+     * @param {Object} [options] Gravador auxiliar (ex.: complemento por sistema):
+     *   - canvas: <canvas> próprio da visualização (ou null para não visualizar)
+     *   - timerElement: elemento próprio do cronômetro
+     *   - auxiliary: true → não mexe no aviso de IA da transcrição nem no cronômetro
+     *     do gravador principal (#recording-time)
+     * Sem opções, o comportamento é o do gravador principal.
+     */
+    constructor(options = {}) {
+        this.auxiliary = options.auxiliary === true;
+        this.timerElement = options.timerElement || null;
         this.mediaRecorder = null;
         this.audioChunks = [];
         this.audioBlob = null;
@@ -16,7 +26,7 @@ class AudioRecorder {
         this.audioContext = null;
         this.analyser = null;
         this.animationId = null;
-        this.canvas = document.getElementById('audioVisualizer');
+        this.canvas = 'canvas' in options ? options.canvas : document.getElementById('audioVisualizer');
         this.canvasContext = this.canvas ? this.canvas.getContext('2d') : null;
     }
 
@@ -155,7 +165,8 @@ class AudioRecorder {
         const minutes = Math.floor(seconds / 60);
         const secs = seconds % 60;
         const display = `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-        const timerElement = document.getElementById('recording-time');
+        const timerElement = this.timerElement ||
+            (this.auxiliary ? null : document.getElementById('recording-time'));
         if (timerElement) {
             timerElement.textContent = display;
         }
@@ -241,13 +252,30 @@ class AudioRecorder {
 
     reset() {
         this.stop();
-        this.clearTranscriptionDisclaimer();
+        if (!this.auxiliary) this.clearTranscriptionDisclaimer();
         this.audioChunks = [];
         this.audioBlob = null;
         this.startTime = null;
         this.pausedDuration = 0;
         this.pauseStartTime = null;
         this.updateTimerDisplay(0);
+    }
+
+    /**
+     * Libera o microfone e o AudioContext mantendo o áudio gravado (audioBlob).
+     * O gravador auxiliar chama isto ao parar, para a luz do microfone apagar.
+     */
+    releaseMicrophone() {
+        if (this.stream) {
+            this.stream.getTracks().forEach(track => track.stop());
+            this.stream = null;
+        }
+        if (this.audioContext) {
+            this.audioContext.close();
+            this.audioContext = null;
+        }
+        this.mediaRecorder = null;
+        this.analyser = null;
     }
 
     cleanup() {
