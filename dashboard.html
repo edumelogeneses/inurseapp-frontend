@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - iNurseApp</title>
-    <link rel="stylesheet" href="css/dashboard.css?v=20261208a">
-    <link rel="stylesheet" href="css/consent.css?v=20261208a">
+    <link rel="stylesheet" href="css/dashboard.css?v=20261209b">
+    <link rel="stylesheet" href="css/consent.css?v=20261209b">
 </head>
 <body>
     <!-- Header -->
@@ -16,6 +16,8 @@
             </div>
             <div class="user-info">
                 <span id="user-name">Carregando...</span>
+                <!-- Só aparece para o gestor (pode_gerenciar em GET /referenciais) -->
+                <a href="#" id="referenciais-link" class="btn-secondary" style="display: none;">🧭 Referenciais de diagnóstico</a>
                 <a href="#" id="privacy-consent-link" class="btn-secondary">🔒 Privacidade e Consentimento</a>
                 <button id="logout-btn" class="btn-secondary">Sair</button>
             </div>
@@ -141,6 +143,15 @@
                                 <label for="chief-complaint">Queixa Principal (opcional)</label>
                                 <input type="text" id="chief-complaint" class="form-control" placeholder="Ex: Dor torácica há 2 horas">
                             </div>
+
+                            <!-- Referencial dos diagnósticos de enfermagem (só os habilitados para a conta) -->
+                            <div class="form-group full-width">
+                                <label for="referencial">Referencial de diagnósticos</label>
+                                <select id="referencial" class="form-control">
+                                    <option value="neutro">Neutro (Necessidades Humanas Básicas)</option>
+                                </select>
+                                <small id="referencial-descricao" class="form-hint"></small>
+                            </div>
                         </div>
 
                         <div class="processing-status" id="processing-status" style="display: none;">
@@ -196,9 +207,9 @@
                             </div>
                         </div>
 
-                        <!-- Diagnósticos NANDA -->
+                        <!-- Diagnósticos de enfermagem (o título depende do referencial da nota) -->
                         <div class="card">
-                            <h2>📋 Diagnósticos de Enfermagem (NANDA-I)</h2>
+                            <h2 id="diagnosticos-titulo">📋 Diagnósticos de Enfermagem</h2>
                             <div id="diagnosticos-nanda" class="diagnosticos-list">
                                 <!-- Preenchido dinamicamente -->
                             </div>
@@ -275,17 +286,28 @@
         </div>
     </div>
 
+    <!-- Referenciais de diagnóstico (gestor) -->
+    <div id="referenciais-overlay" class="consent-overlay" style="display: none;">
+        <div class="consent-modal" role="dialog" aria-modal="true" aria-label="Referenciais de diagnóstico">
+            <div id="referenciais-settings"></div>
+            <div class="consent-actions">
+                <button id="referenciais-close" class="consent-btn">Fechar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notifications -->
     <div id="toast-container" class="toast-container"></div>
 
     <!-- Scripts -->
     <!-- ?v= quebra o cache: o Netlify serve /*.js como immutable (1 ano). Atualize o valor a cada deploy que mudar JS/CSS. -->
-    <script src="js/api.js?v=20261208a"></script>
-    <script src="js/audio-recorder.js?v=20261208a"></script>
-    <script src="js/ai-disclaimer.js?v=20261208a"></script>
-    <script src="js/consent-manager.js?v=20261208a"></script>
-    <script src="js/vault.js?v=20261208a"></script>
-    <script src="js/soap-generator.js?v=20261208a"></script>
-    <script src="js/dashboard.js?v=20261208a"></script>
+    <script src="js/api.js?v=20261209b"></script>
+    <script src="js/audio-recorder.js?v=20261209b"></script>
+    <script src="js/ai-disclaimer.js?v=20261209b"></script>
+    <script src="js/consent-manager.js?v=20261209b"></script>
+    <script src="js/vault.js?v=20261209b"></script>
+    <script src="js/complemento-sistema.js?v=20261209b"></script>
+    <script src="js/soap-generator.js?v=20261209b"></script>
+    <script src="js/dashboard.js?v=20261209b"></script>
 </body>
 </html>

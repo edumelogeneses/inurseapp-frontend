@@ -910,3 +910,172 @@ a.btn-secondary {
 .dashboard-footer .footer-dpo {
     margin-top: 1rem;
 }
+/* ==================== REFERENCIAIS DE DIAGNÓSTICO ==================== */
+.form-hint {
+    display: block;
+    margin-top: 0.375rem;
+    color: var(--text-medium);
+    font-size: 0.8125rem;
+}
+
+#referenciais-overlay .consent-modal {
+    max-width: 680px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+#referenciais-overlay .consent-btn {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.referencial-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.875rem 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.referencial-item:last-child {
+    border-bottom: none;
+}
+
+.referencial-item-info p {
+    margin: 0.25rem 0 0;
+    color: var(--text-medium);
+    font-size: 0.875rem;
+}
+
+.referencial-estado {
+    flex-shrink: 0;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+/* ==================== COMPLEMENTO POR SISTEMA (mini-gravador) ==================== */
+.sistema-item {
+    flex-wrap: wrap;
+}
+
+.sistema-actions {
+    flex-wrap: wrap;
+}
+
+.btn-incluir-texto {
+    padding: 0.5rem 1rem;
+    background: transparent;
+    color: var(--secondary-color);
+    border: 1px solid var(--secondary-color);
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-incluir-texto:hover {
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.sistema-item-incluido {
+    opacity: 0.7;
+    border-left-color: var(--secondary-color);
+}
+
+.sistema-incluido {
+    color: var(--secondary-color);
+    font-weight: 600;
+}
+
+.complemento-panel {
+    flex-basis: 100%;
+    padding: 0.875rem;
+    background: #fff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+.complemento-panel [hidden] {
+    display: none !important;
+}
+
+.complemento-titulo {
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+.complemento-visualizer {
+    display: block;
+    width: 100%;
+    max-width: 400px;
+    height: 60px;
+    margin-bottom: 0.5rem;
+    border-radius: var(--radius-sm);
+}
+
+.complemento-controles,
+.complemento-preview-acoes {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+}
+
+.complemento-preview audio {
+    width: 100%;
+    max-width: 400px;
+}
+
+.complemento-timer {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-medium);
+}
+
+.complemento-status {
+    min-height: 1.25rem;
+    margin: 0.5rem 0 0;
+    color: var(--text-medium);
+    font-size: 0.875rem;
+}
+
+.btn-comp-gravar,
+.btn-comp-parar,
+.btn-comp-enviar,
+.btn-comp-regravar,
+.btn-comp-cancelar {
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--text-dark);
+}
+
+.btn-comp-gravar,
+.btn-comp-enviar {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: #fff;
+}
+
+.btn-comp-parar {
+    background: var(--danger-color);
+    border-color: var(--danger-color);
+    color: #fff;
+}
+
+.btn-comp-cancelar {
+    margin-top: 0.5rem;
+}
+
+.complemento-panel button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
